@@ -1,0 +1,8 @@
+{
+  "name": "Remix Finance Companion",
+  "description": "Premium personal finance dashboard with restrained liquid glass, editorial mountain atmosphere, and high-density wealth telemetry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
