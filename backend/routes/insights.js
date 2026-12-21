@@ -5,8 +5,41 @@ const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
 const dateInIndia = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 const { predict } = require('../services/predict');
+const { planQuestion, validatePlan } = require('../services/chatPlanner');
+const { answerQuestion } = require('../services/financeChat');
+let chatBusy = false;
 
 router.use(authenticateToken);
+
+router.post('/chat', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+  if (!question || question.length > 400) return res.status(400).json({ message: 'Enter a question of 1–400 characters.' });
+  if (chatBusy) return res.status(429).json({ message: 'The local model is answering another question. Try again shortly.' });
+  const previous = validatePlan(req.body.previous);
+  const lastQuestion = typeof req.body.lastQuestion === 'string' ? req.body.lastQuestion.slice(0, 400) : '';
+  const controller = new AbortController();
+  const close = () => controller.abort();
+  res.once('close', close);
+  chatBusy = true;
+  try {
+    const plan = await planQuestion(question, previous, lastQuestion, AbortSignal.any([
+      controller.signal, AbortSignal.timeout(40000),
+    ]));
+    if (!controller.signal.aborted) {
+      const answer = await answerQuestion(pool, req.userId, plan, { question, previous, hidden: req.body.hidden === true });
+      res.json({ answer, plan: plan.action === 'help' ? previous : plan });
+    }
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      console.error('Private chat unavailable:', error.name);
+      res.status(503).json({ message: 'The local AI could not answer right now. Check that the model is running and retry.' });
+    }
+  } finally {
+    chatBusy = false;
+    res.removeListener('close', close);
+  }
+});
 
 // GET /api/insights/summary - Real-time aggregated financial analytics
 router.get('/summary', async (req, res) => {

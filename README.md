@@ -50,4 +50,4 @@ Pop-Location
 
 The backend test uses a disposable in-memory PostgreSQL instance and locally signed fixture tokens. To include the live Express-to-FastAPI check, run a separate FastAPI test process with `ML_INTERNAL_SECRET=local-integration-fixture` and set `$env:TEST_LIVE_ML='true'` in the terminal running backend tests.
 
-See [API reference](docs/INTELLIGENCE_API.md), [evaluation](docs/MODEL_EVALUATION.md), and [bank integration](docs/ACCOUNT_AGGREGATOR_ARCHITECTURE.md).
+See [API reference](docs/INTELLIGENCE_API.md), [evaluation](docs/MODEL_EVALUATION.md), [private AI chat setup](docs/PRIVATE_CHAT.md), and [bank integration](docs/ACCOUNT_AGGREGATOR_ARCHITECTURE.md).

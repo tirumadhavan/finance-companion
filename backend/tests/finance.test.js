@@ -34,7 +34,7 @@ test('authenticated PostgreSQL routes reconcile balances and isolate each user',
 
   const token = async sub => new SignJWT({ role: 'authenticated' }).setProtectedHeader({ alg: 'HS256' })
     .setIssuer(process.env.SUPABASE_URL + '/auth/v1').setAudience('authenticated')
-    .setSubject(sub).setExpirationTime('1m').sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET));
+    .setSubject(sub).setExpirationTime('5m').sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET));
   const [ownerToken, otherToken] = await Promise.all([token(user), token(other)]);
   const api = async (path, bearer, method = 'GET', data) => {
     const response = await fetch(`http://127.0.0.1:${server.address().port}/api${path}`, {
@@ -48,7 +48,34 @@ test('authenticated PostgreSQL routes reconcile balances and isolate each user',
   await query(`INSERT INTO public.accounts (user_id, name, account_type, balance_paise)
     VALUES ($1, 'Primary', 'savings', 100000), ($1, 'Second', 'savings', 0), ($2, 'Other', 'savings', 200000)`, [user, other]);
   assert.equal((await api('/insights/summary'))[0], 401);
+  assert.equal((await api('/insights/chat', null, 'POST', { question: 'Show spending' }))[0], 401);
   assert.equal((await api('/transactions', otherToken))[1].transactions.length, 0);
+  if (process.env.TEST_LIVE_CHAT === 'true') {
+    const previousMonth = new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 2, 12)).toISOString().slice(0, 10);
+    await query(`INSERT INTO public.transactions
+      (user_id, account_id, type, amount_paise, category, transaction_date)
+      VALUES ($1, 1, 'expense', 31000, 'Groceries', $3),
+             ($2, 3, 'expense', 99900, 'Groceries', $3),
+             ($1, 1, 'expense', 47000, 'Groceries', $4)`, [user, other, previousMonth, day]);
+    const question = 'How much money went to groceries this month?';
+    const first = await api('/insights/chat', ownerToken, 'POST', { question });
+    assert.equal(first[0], 200, JSON.stringify(first));
+    assert.match(first[1].answer, /₹470/);
+    const follow = { question: 'And last month?', previous: first[1].plan, lastQuestion: question };
+    const second = await api('/insights/chat', ownerToken, 'POST', follow);
+    assert.equal(second[0], 200, JSON.stringify(second));
+    assert.match(second[1].answer, /₹310/);
+    const masked = await api('/insights/chat', otherToken, 'POST', { ...follow, hidden: true });
+    assert.equal(masked[0], 200, JSON.stringify(masked));
+    assert.match(masked[1].answer, /₹ ••••••/);
+    assert.doesNotMatch(masked[1].answer, /₹310|₹999/);
+    const isolated = await api('/insights/chat', otherToken, 'POST', follow);
+    assert.equal(isolated[0], 200, JSON.stringify(isolated));
+    assert.match(isolated[1].answer, /₹999/);
+    assert.doesNotMatch(isolated[1].answer, /₹310/);
+    await query('DELETE FROM public.transactions WHERE category = $1', ['Groceries']);
+    await db.exec('ALTER TABLE public.transactions ALTER COLUMN id RESTART WITH 1;');
+  }
   const otherAccountAttempt = await api('/transactions', ownerToken, 'POST',
     { account_id: '3', type: 'expense', amount_paise: 4000, transaction_date: day, category: 'Food' });
   assert.equal(otherAccountAttempt[0], 404);

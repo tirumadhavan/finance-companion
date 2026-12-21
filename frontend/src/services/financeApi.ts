@@ -47,6 +47,24 @@ export interface RecordedSummary {
 }
 
 class FinanceApiService {
+  async askFinanceChat(body: {
+    question: string;
+    previous: unknown;
+    lastQuestion?: string;
+    hidden: boolean;
+  }, token: string, signal: AbortSignal): Promise<{ answer: string; plan: unknown }> {
+    const response = await fetch(`${API_BASE_URL}/insights/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+      signal,
+      cache: 'no-store',
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message ?? 'Local AI chat is unavailable.');
+    return result;
+  }
+
   async importCsv(account: string, csv: string, token: string): Promise<{ imported: number; duplicates: number }> {
     const response = await fetch(`${API_BASE_URL}/imports/csv`, {
       method: 'POST',

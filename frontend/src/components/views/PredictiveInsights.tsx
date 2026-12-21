@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUp, ChartNoAxesCombined, Sparkles, WandSparkles } from 'lucide-react';
+import { PrivateFinanceChat } from './PrivateFinanceChat';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinanceContext';
 import { financeApi } from '../../services/financeApi';
@@ -117,7 +118,7 @@ export function PredictiveInsights() {
 
   return (
     <div className="grid min-w-0 gap-5 xl:grid-cols-[1.15fr_1fr]">
-      <section aria-labelledby="companion-title" className="workspace-assistant min-w-0 rounded-3xl border border-emerald-200/20 p-5 sm:p-7">
+      {token && !isDemoMode ? <PrivateFinanceChat key={`${user?.id}:${settings.privacyMode}`} token={token} privacyMode={settings.privacyMode} /> : <section aria-labelledby="companion-title" className="workspace-assistant min-w-0 rounded-3xl border border-emerald-200/20 p-5 sm:p-7">
         <div className="flex items-start gap-3">
           <div className="workspace-icon"><WandSparkles size={20} aria-hidden="true" /></div>
           <div>
@@ -144,7 +145,7 @@ export function PredictiveInsights() {
             <button type="submit" disabled={!question.trim()}><span className="sr-only">Send question</span><ArrowUp size={19} aria-hidden="true" /></button>
           </div>
         </form>
-      </section>
+      </section>}
       <section aria-label="Financial predictions" className="min-w-0 rounded-3xl frosted-glass p-5 sm:p-7 border border-white/10 space-y-4 text-sm">
       <h2 className="flex items-center gap-2 text-lg font-semibold text-[#F5F5F0]"><ChartNoAxesCombined size={20} className="text-emerald-300" /> Forecasts and scenarios</h2>
       {!token ? <p>Sign in to calculate insights from your recorded activity.</p> :

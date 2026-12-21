@@ -6,6 +6,7 @@ Express endpoints require the verified Supabase access token as `Authorization: 
 |---|---|
 | GET `/api/insights/summary` | Recorded monthly income, expenses, net cash flow, savings rate, category spending, recent activity, bills and goal totals. |
 | POST `/api/insights/balance-history` | Records the current portfolio balance for today's India business date and returns actual observations from the past year. |
+| POST `/api/insights/chat` | Authenticated private local chat. Accepts a question, optional previous lookup and question, and an amount-masking preference. Returns a grounded answer and validated follow-up context. |
 | GET `/api/insights/predictions` | Statistical spending estimates, historical low/high ranges, recurring-merchant candidates, category changes, and unusual expense comparisons. |
 | POST `/api/imports/csv` | Imports valid CSV rows in one database transaction and returns imported and duplicate counts. |
 | POST/GET `/api/imports/mock/consents` | Creates with explicit consent or lists the user's mock authorizations and sync state. |
