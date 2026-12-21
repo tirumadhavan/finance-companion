@@ -9,7 +9,7 @@ export const SUPABASE_URL =
 export const SUPABASE_ANON_KEY =
   (import.meta.env.VITE_SUPABASE_ANON_KEY as string) || '';
 
-export const isSupabaseConfigured = Boolean(
+export const isSupabaseConfigured = import.meta.env.VITE_PUBLIC_DEMO !== 'true' && Boolean(
   SUPABASE_ANON_KEY && SUPABASE_ANON_KEY.length > 20
 );
 

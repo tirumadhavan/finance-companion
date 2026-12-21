@@ -81,8 +81,12 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
           <button type="button" onClick={() => { setMenuOpen(false); privacy.current?.showModal(); }}>Privacy</button>
         </nav>
         <div className="fc-nav-actions">
-          <button className="fc-signin" onClick={() => onOpenAuth('signin')}>Sign in</button>
-          <button className="fc-btn fc-btn-primary fc-nav-start" onClick={signup}>Get started <ArrowRight size={15} /></button>
+          {import.meta.env.VITE_PUBLIC_DEMO === 'true' ? (
+            <button className="fc-btn fc-btn-primary" onClick={onEnterDemo}>Open demo</button>
+          ) : <>
+            <button className="fc-signin" onClick={() => onOpenAuth('signin')}>Sign in</button>
+            <button className="fc-btn fc-btn-primary fc-nav-start" onClick={signup}>Get started <ArrowRight size={15} /></button>
+          </>}
           <button className="fc-menu" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -98,7 +102,7 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
               <h1 id="fc-hero-title">Financial clarity<br /><em>grows</em> with you.</h1>
               <p>See where your money goes, plan for what’s ahead, and ask questions about your own financial records.</p>
               <button className="fc-btn fc-btn-primary fc-hero-action" onClick={onEnterDemo}>Try for free <ArrowRight size={18} /></button>
-              <div className="fc-hero-foot"><ShieldCheck size={15} /> No card or sign-in needed for the demo</div>
+              <div className="fc-hero-foot"><ShieldCheck size={15} /> {import.meta.env.VITE_PUBLIC_DEMO === 'true' ? 'Public preview · Fictional data only' : 'No card or sign-in needed for the demo'}</div>
             </div>
 
             <div className="fc-hero-cards" id="features">

@@ -149,7 +149,7 @@ export function PredictiveInsights() {
       </section>}
       <section aria-label="Financial predictions" className="min-w-0 rounded-3xl frosted-glass p-5 sm:p-7 border border-white/10 space-y-4 text-sm">
       <h2 className="flex items-center gap-2 text-lg font-semibold text-[#F5F5F0]"><ChartNoAxesCombined size={20} className="text-emerald-300" /> Forecasts and scenarios</h2>
-      {!token ? <p>Sign in to calculate insights from your recorded activity.</p> :
+      {!token ? <p>{import.meta.env.VITE_PUBLIC_DEMO === 'true' ? 'Personal forecasts and local AI require the locally installed app.' : 'Sign in to calculate insights from your recorded activity.'}</p> :
         <>
           <div aria-live="polite">
             {forecast ? <>

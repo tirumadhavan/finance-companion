@@ -195,7 +195,7 @@ const DashboardApp: React.FC<{ onNavigateHome: () => void }> = ({ onNavigateHome
                 onClick={onNavigateHome}
                 className="text-[#42D392] hover:underline font-semibold"
               >
-                Sign In to Save Cloud Data →
+                {import.meta.env.VITE_PUBLIC_DEMO === 'true' ? 'Back to homepage' : 'Sign In to Save Cloud Data →'}
               </button>
             </div>
           </div>
@@ -360,7 +360,7 @@ const MainRouter: React.FC = () => {
         onEnterDemo={handleEnterDemo}
       />
 
-      <AuthModal
+      {import.meta.env.VITE_PUBLIC_DEMO !== 'true' && <AuthModal
         isOpen={authModalOpen}
         onClose={() => {
           setAuthModalOpen(false);
@@ -373,7 +373,7 @@ const MainRouter: React.FC = () => {
           setAuthModalOpen(false);
           navigateTo('/dashboard');
         }}
-      />
+      />}
     </>
   );
 };
