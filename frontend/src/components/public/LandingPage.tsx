@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity, ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, ChartNoAxesCombined,
-  Database, FileSpreadsheet, Fingerprint, Leaf, LockKeyhole, Menu, ShieldCheck, Sparkles,
+  Database, FileSpreadsheet, Fingerprint, LockKeyhole, Menu, ShieldCheck, Sparkles,
   Target, WalletCards, X,
 } from 'lucide-react';
+import { BrandLogo } from '../ui/BrandLogo';
 import './landing.css';
 import { LocalAiDownload, MotionDashboard, MotionInterlude } from './LandingMotion';
 
@@ -70,7 +71,7 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
   return (
     <div className="fc-landing" id="top">
       <header className="fc-nav fc-width">
-        <a className="fc-wordmark" href="#top"><Leaf size={20} aria-hidden="true" /> Finance<span>Companion</span></a>
+        <a className="fc-wordmark" href="#top"><BrandLogo size={31} /> Finance<span>Companion</span></a>
         <nav className={menuOpen ? 'fc-nav-links is-open' : 'fc-nav-links'} aria-label="Main navigation">
           <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
           <a href="#forecasting" onClick={() => setMenuOpen(false)}>Forecasts</a>
@@ -106,7 +107,7 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
                 <p>Bring accounts, transactions, budgets, bills, and savings goals into one view.</p>
                 <div className="fc-data-art" aria-hidden="true">
                   <div><WalletCards /><FileSpreadsheet /><Target /><CalendarDays /></div>
-                  <i /><i /><i /><i /><span><Leaf size={28} /></span>
+                  <i /><i /><i /><i /><span><BrandLogo size={36} /></span>
                 </div>
               </a>
               <a className="fc-glass-card" href="#forecasting">
@@ -241,7 +242,7 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
       </main>
 
       <footer className="fc-footer fc-width">
-        <a className="fc-wordmark" href="#top"><Leaf size={18} aria-hidden="true" /> Finance<span>Companion</span></a>
+        <a className="fc-wordmark" href="#top"><BrandLogo size={26} /> Finance<span>Companion</span></a>
         <div><a href="#top">Back to top <ArrowDown size={14} /></a><button type="button" onClick={() => privacy.current?.showModal()}>Privacy</button></div>
       </footer>
       <dialog className="fc-dialog" ref={privacy} aria-labelledby="fc-privacy-title">

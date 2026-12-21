@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, RotateCcw, Square, WandSparkles } from 'lucide-react';
+import { ArrowUp, RotateCcw, Square } from 'lucide-react';
+import { BrandLogo } from '../ui/BrandLogo';
 import { financeApi } from '../../services/financeApi';
 
 interface Turn {
@@ -71,7 +72,7 @@ export function PrivateFinanceChat({ token, privacyMode }: { token: string; priv
   return (
     <section aria-labelledby="companion-title" className="workspace-assistant min-w-0 rounded-3xl border border-emerald-200/20 p-5 sm:p-7">
       <div className="flex items-start gap-3">
-        <div className="workspace-icon"><WandSparkles size={20} aria-hidden="true" /></div>
+        <BrandLogo size={40} className="border border-emerald-300/25" />
         <div className="grow">
           <h2 id="companion-title" className="text-xl font-semibold text-white">Ask Finance Companion</h2>
           <p className="mt-1 text-sm text-emerald-100/70">Private AI · Runs on this computer</p>

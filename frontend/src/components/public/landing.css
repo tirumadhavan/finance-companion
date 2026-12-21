@@ -37,7 +37,7 @@
 }
 
 .fc-wordmark { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-weight: 700; white-space: nowrap; font-size: 14px; }
-.fc-wordmark svg { color: var(--lime); margin-right: 6px; }
+.fc-wordmark img { margin-right: 6px; }
 .fc-wordmark span { font-weight: 450; color: #d0d9ca; }
 .fc-nav-links, .fc-nav-actions, .fc-footer > div { display: flex; align-items: center; gap: clamp(13px, 2vw, 26px); }
 .fc-nav-links, .fc-footer > div { color: #d7dfd3; font-size: 13px; }

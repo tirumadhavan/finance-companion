@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUp, ChartNoAxesCombined, Sparkles, WandSparkles } from 'lucide-react';
+import { ArrowUp, ChartNoAxesCombined, Sparkles } from 'lucide-react';
+import { BrandLogo } from '../ui/BrandLogo';
 import { PrivateFinanceChat } from './PrivateFinanceChat';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinanceContext';
@@ -120,7 +121,7 @@ export function PredictiveInsights() {
     <div className="grid min-w-0 gap-5 xl:grid-cols-[1.15fr_1fr]">
       {token && !isDemoMode ? <PrivateFinanceChat key={`${user?.id}:${settings.privacyMode}`} token={token} privacyMode={settings.privacyMode} /> : <section aria-labelledby="companion-title" className="workspace-assistant min-w-0 rounded-3xl border border-emerald-200/20 p-5 sm:p-7">
         <div className="flex items-start gap-3">
-          <div className="workspace-icon"><WandSparkles size={20} aria-hidden="true" /></div>
+          <BrandLogo size={40} className="border border-emerald-300/25" />
           <div>
             <h2 id="companion-title" className="text-xl font-semibold text-white">Ask Finance Companion</h2>
             <p className="mt-1 text-sm text-emerald-100/70">Local assistant · {isDemoMode ? 'Sample account data' : 'Your recorded activity'}</p>

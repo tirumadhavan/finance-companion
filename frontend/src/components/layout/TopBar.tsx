@@ -1,3 +1,4 @@
+import { BrandLogo } from '../ui/BrandLogo';
 import React, { useState } from 'react';
 import {
   Search,
@@ -59,6 +60,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
+          <BrandLogo size={30} className="lg:hidden" />
           <div>
             <div className="text-[11px] text-[#8E9A92] hidden sm:flex items-center gap-1.5 font-medium">
               <span>Finance Companion</span>

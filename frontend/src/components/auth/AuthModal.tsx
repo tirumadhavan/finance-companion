@@ -1,7 +1,7 @@
+import { BrandLogo } from '../ui/BrandLogo';
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
-  ShieldCheck,
   Lock,
   Mail,
   User as UserIcon,
@@ -142,9 +142,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Brand Header */}
         <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#165a3d] to-[#42D392] flex items-center justify-center text-white shadow-lg shadow-[#42D392]/20">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
+          <BrandLogo size={42} className="border border-emerald-300/25" />
           <div>
             <h3 className="font-editorial text-lg font-bold tracking-tight">
               Finance Companion

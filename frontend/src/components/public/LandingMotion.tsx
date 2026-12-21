@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowRight, ChartNoAxesCombined, Download, Fingerprint, Leaf, Monitor, Sparkles } from 'lucide-react';
+import { ArrowRight, ChartNoAxesCombined, Download, Fingerprint, Monitor, Sparkles } from 'lucide-react';
+import { BrandLogo } from '../ui/BrandLogo';
 import './landing-motion.css';
 
 const bars = [18, 24, 22, 37, 34, 46, 41, 61, 53, 68, 64, 77, 71, 89, 82, 98];
@@ -27,7 +28,7 @@ export function MotionDashboard() {
     <section className="fc-width fc-ledger-reveal" aria-labelledby="fc-ledger-reveal-title">
       <div className="fc-ledger-word" aria-hidden="true">Monthly overview</div>
       <article className="fc-ledger-card">
-        <div className="fc-preview-header"><span><Leaf size={16} /> Finance Companion</span><span className="fc-sample">Sample data</span></div>
+        <div className="fc-preview-header"><span><BrandLogo size={20} /> Finance Companion</span><span className="fc-sample">Sample data</span></div>
         <div className="fc-preview-body">
           <p>Recorded spending this month</p>
           <strong>₹28,640</strong>

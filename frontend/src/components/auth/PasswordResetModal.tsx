@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
+import { BrandLogo } from '../ui/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
 import {
-  KeyRound,
   Lock,
   Eye,
   EyeOff,
@@ -69,9 +69,7 @@ export const PasswordResetModal: React.FC<PasswordResetModalProps> = ({ onSucces
       <div className="relative w-full max-w-md bg-[#0e1411]/95 border border-white/12 rounded-3xl p-6 sm:p-8 shadow-2xl z-10 animate-in zoom-in-95 duration-200 text-[#F5F5F0]">
         {/* Brand / Header */}
         <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#165a3d] to-[#42D392] flex items-center justify-center text-white shadow-lg shadow-[#42D392]/20">
-            <KeyRound className="w-5 h-5" />
-          </div>
+          <BrandLogo size={42} className="border border-emerald-300/25" />
           <div>
             <h3 className="font-editorial text-lg font-bold tracking-tight">
               Set New Password

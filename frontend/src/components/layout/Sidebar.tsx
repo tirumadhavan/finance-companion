@@ -1,4 +1,5 @@
 import React from 'react';
+import { BrandLogo } from '../ui/BrandLogo';
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -9,7 +10,6 @@ import {
   Sparkles,
   SlidersHorizontal,
   ChevronRight,
-  ShieldCheck,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 
@@ -31,22 +31,7 @@ export const Sidebar: React.FC = () => {
     <aside className="hidden lg:flex flex-col w-64 shrink-0 h-screen sticky top-0 bg-[#0e1310]/80 backdrop-blur-2xl border-r border-white/8 p-4 z-30 select-none">
       {/* Brand Header */}
       <div className="flex items-center gap-3 px-3 py-3 mb-6">
-        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#1b4332] via-[#2d6a4f] to-[#42D392] flex items-center justify-center shadow-[0_4px_20px_rgba(66,211,146,0.35)] border border-white/25">
-          {/* Custom geometric liquid wealth prism */}
-          <svg
-            className="w-5 h-5 text-[#0c100e]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <polygon points="12 2 2 7 12 12 22 7 12 2" />
-            <polyline points="2 17 12 22 22 17" />
-            <polyline points="2 12 12 17 22 12" />
-          </svg>
-        </div>
+        <BrandLogo size={42} className="border border-emerald-300/25" />
         <div>
           <span className="font-editorial font-bold text-base tracking-tight text-[#F5F5F0] block leading-none">
             Finance Companion

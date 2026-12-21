@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { BrandLogo } from './components/ui/BrandLogo';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { FinanceProvider, useFinance } from './context/FinanceContext';
 import { LandingPage } from './components/public/LandingPage';
@@ -122,8 +123,8 @@ const DashboardApp: React.FC<{ onNavigateHome: () => void }> = ({ onNavigateHome
           <div className="fixed inset-y-0 left-0 w-72 bg-[#0e1310]/95 backdrop-blur-2xl border-r border-white/10 p-5 z-50 flex flex-col justify-between animate-in slide-in-from-left duration-200">
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-white/8">
-                <span className="font-editorial font-bold text-base text-[#F5F5F0]">
-                  Finance Companion
+                <span className="flex items-center gap-2 font-editorial font-bold text-base text-[#F5F5F0]">
+                  <BrandLogo size={32} /> Finance Companion
                 </span>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
@@ -313,7 +314,10 @@ const MainRouter: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#080b09] flex flex-col items-center justify-center gap-3 text-xs text-[#8E9A92]">
-        <span className="w-8 h-8 border-2 border-[#42D392] border-t-transparent rounded-full animate-spin" />
+        <span className="relative grid h-14 w-14 place-items-center" aria-hidden="true">
+          <BrandLogo size={44} />
+          <span className="absolute inset-0 rounded-full border border-emerald-300/30 border-t-emerald-300 animate-spin motion-reduce:animate-none" />
+        </span>
         <span className="font-editorial text-sm font-semibold text-[#F5F5F0]">
           Finance Companion
         </span>
