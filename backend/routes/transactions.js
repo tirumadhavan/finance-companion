@@ -21,7 +21,7 @@ router.get('/export', async (req, res) => {
         t.status,
         a.name AS account_name
        FROM public.transactions t
-       LEFT JOIN public.accounts a ON t.account_id = a.id
+       LEFT JOIN public.accounts a ON t.account_id = a.id AND t.user_id = a.user_id
        WHERE t.user_id = $1
        ORDER BY t.transaction_date DESC, t.created_at DESC`,
       [req.userId]
@@ -106,7 +106,7 @@ router.get('/', async (req, res) => {
         t.created_at,
         a.name AS account_name
        FROM public.transactions t
-       LEFT JOIN public.accounts a ON t.account_id = a.id
+       LEFT JOIN public.accounts a ON t.account_id = a.id AND t.user_id = a.user_id
        WHERE ${whereSql}
        ORDER BY t.transaction_date DESC, t.created_at DESC
        LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`,
@@ -139,8 +139,8 @@ router.post('/', async (req, res) => {
     status = 'cleared'
   } = req.body;
 
-  const amount = Math.round(Number(amount_paise));
-  if (!account_id || !type || !amount || amount <= 0 || !category) {
+  const amount = Number(amount_paise);
+  if (!account_id || !['income', 'expense'].includes(type) || !Number.isSafeInteger(amount) || amount <= 0 || !category) {
     return res.status(400).json({
       success: false,
       message: 'Valid account_id, type (income|expense), positive amount_paise, and category are required.'
@@ -245,9 +245,18 @@ router.put('/:id', async (req, res) => {
     }
 
     const oldTx = existingTx.rows[0];
+    if (oldTx.category === 'Savings' && oldTx.description?.startsWith('Contribution to ')) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ message: 'A goal allocation cannot be edited as a standalone transaction.' });
+    }
     const newAccountId = account_id || oldTx.account_id;
     const newType = type || oldTx.type;
-    const newAmount = amount_paise !== undefined ? Math.round(Number(amount_paise)) : Number(oldTx.amount_paise);
+    const newAmount = amount_paise !== undefined ? Number(amount_paise) : Number(oldTx.amount_paise);
+
+    if (oldTx.type === 'transfer' || !['income', 'expense'].includes(newType) || !Number.isSafeInteger(newAmount) || newAmount <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'Use the transfer flow for transfers. Other transactions require a positive integer paise amount.' });
+    }
 
     // Verify ownership of target account if different from existing
     if (account_id && account_id !== oldTx.account_id) {
@@ -341,6 +350,10 @@ router.delete('/:id', async (req, res) => {
     }
 
     const tx = existingTx.rows[0];
+    if (tx.category === 'Savings' && tx.description?.startsWith('Contribution to ')) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ message: 'A goal allocation cannot be deleted as a standalone transaction.' });
+    }
 
     // 2. Revert effect on account balance
     const revertDelta = tx.type === 'income' ? -Number(tx.amount_paise) : Number(tx.amount_paise);

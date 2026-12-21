@@ -1,73 +1,21 @@
-# Account Aggregator (AA) Integration Architecture
-*Finance Companion — Bank Data Synchronization Guide*
+# Bank synchronisation
 
-## 1. Overview of the RBI Account Aggregator (AA) Framework
+Finance Companion currently supports a local mock provider and manual CSV import. Direct customer bank data access requires a compliant Account Aggregator arrangement. RBI defines an FIU as an entity registered with and regulated by a financial sector regulator. Finance Companion's FIU eligibility is unestablished. Setu describes itself as a Technical Service Provider and requires eligibility documentation and onboarding through Sahamati for regulated FIUs. Setu's sandbox can exercise mock data sharing, with production credentials gated by review and onboarding.
 
-The RBI-regulated Account Aggregator ecosystem enables user-consented financial data sharing across institutions in India without sharing banking credentials.
+[Reserve Bank of India Account Aggregator Directions, 2025](https://www.rbi.org.in/SCRIPTS/BS_ViewMasDirections.aspx?id=12936) · [Setu FIU onboarding](https://docs.setu.co/data/account-aggregator/licenses-and-go-live/go-live) · [Setu sandbox quickstart](https://docs.setu.co/data/account-aggregator/quickstart)
 
-```
-+--------------------+        +---------------------+        +--------------------+
-|  Financial         |        |  Account Aggregator |        |  Financial         |
-|  Information User  | <----> |  (AA Platform)      | <----> |  Information       |
-|  (FIU: Our App)    |        |  (e.g., Setu/OneMoney)       |  Provider (FIP)    |
-|                    |        |                     |        |  (Banks, Mutuals)  |
-+--------------------+        +---------------------+        +--------------------+
-```
+## Local flow
 
-- **FIP (Financial Information Provider)**: Banks (HDFC, ICICI, SBI, Axis, etc.), depository participants, and mutual fund RTAs holding user accounts.
-- **AA (Account Aggregator)**: RBI-licensed NBFC-AA entities facilitating consent capture and encrypted data delivery (e.g., Setu AA, OneMoney, Anumati, Finvu).
-- **FIU (Financial Information User)**: Finance Companion backend requesting and analyzing financial statements based on user consent.
+1. Set `ENABLE_MOCK_BANK=true` only against a disposable test database. The mock creates synthetic debit activity in the selected accounts.
+2. Send `POST /api/imports/mock/consents` with `{"account_ids":["1","2"],"consent":true}`. Mock consent lasts one day.
+3. Use the returned ID for `POST /api/imports/mock/consents/:id/sync`. The adapter normalises feed rows and reconciliation imports them atomically with balance updates. The database uses user, provider, account and external transaction ID for deduplication. A changed payload for an existing ID requires reconciliation and returns a conflict.
+4. List consents and last successful sync with `GET /api/imports/mock/consents`. Revoke with `DELETE /api/imports/mock/consents/:id`. Revoked or expired authorizations block new syncs. Revocation preserves the already imported ledger. The UI provides the CSV fallback in Transactions.
 
----
+## Production path
 
-## 2. End-to-End Consent & Ingestion Flow
+1. Confirm FIU eligibility or obtain written agreement with a regulated FIU and legal review of the app's role, allowed use, retention and revocation obligations. Confirm current terms, costs, permitted use, and provider coverage before registration.
+2. Obtain approval for any provider onboarding and external sandbox involvement. Validate consent scopes and expiry, verified callbacks, real provider identifiers, pagination, recovery and audit events with fictional data.
+3. Add provider cursor management, explicit matching of imported transfer legs, balance snapshots as separate observations, and reconciliation for pending-to-cleared changes and provider corrections. Test revocation during sync and deletion or retention requests through the complete lifecycle.
+4. Verify production Supabase policies, credential management, observability, backups, deletion controls, privacy disclosures and end-to-end isolation. Require explicit approval for launch and any real bank connection.
 
-1. **Consent Initiation (Frontend -> Backend)**:
-   - User clicks "Link Bank Account" in Finance Companion.
-   - Frontend calls `POST /api/aa/consent` with chosen bank and requested date range.
-   - Backend calls AA Gateway (e.g., Setu Bridge) with a cryptographically signed consent request defining:
-     - `FIDataRange`: Historical transaction window (e.g., past 12 months)
-     - `consentTypes`: `TRANSACTIONS`, `PROFILE`, `SUMMARY`
-     - `fetchType`: `PERIODIC` (for monthly updates) or `ONETIME`
-     - `callbackUrl`: `https://app.financecompanion.com/aa/callback`
-
-2. **User Consent via AA Web/SDK**:
-   - User is redirected to AA Webview or SDK.
-   - User discovers bank accounts linked to their mobile number via OTP.
-   - User grants granular consent specifying which accounts to share.
-
-3. **Consent Notification & Data Fetch**:
-   - AA sends webhook `CONSENT_STATUS_UPDATE` (status: `ACTIVE`) to Backend.
-   - Backend triggers encrypted `POST /FI/request` with signed Ephemeral Diffie-Hellman Key.
-   - AA responds when data is ready (`FI_NOTIFICATION_COMPLETED`).
-
-4. **Decryption & Normalization**:
-   - Backend downloads encrypted FI data, decrypts using its private key.
-   - Transforms XML/JSON banking schema into Finance Companion database schema:
-     - Deposits / Transfers -> `transactions` (`type = 'income' | 'expense' | 'transfer'`)
-     - Bank accounts -> `accounts` (`institution`, `mask`, `balance_paise`)
-     - Categorization engine assigns categories (`Food & Dining`, `Utilities & Services`, etc.).
-
----
-
-## 3. Database Schema Mapping
-
-| AA FI Data Field | Finance Companion Schema (`accounts` / `transactions`) | Type / Conversion |
-| :--- | :--- | :--- |
-| `Account.maskedAccNumber` | `accounts.mask` | String (e.g. `••••4821`) |
-| `Account.type` | `accounts.account_type` | `'savings' \| 'checking' \| 'investment' \| 'credit'` |
-| `Account.summary.currentBalance` | `accounts.balance_paise` | Amount in INR * 100 (`BIGINT`) |
-| `Transaction.txnId` | `transactions.reference_id` | Unique string (idempotency key) |
-| `Transaction.narration` | `transactions.merchant` / `description` | String / normalized merchant |
-| `Transaction.amount` | `transactions.amount_paise` | Amount * 100 (`BIGINT`) |
-| `Transaction.type` (`DEBIT` / `CREDIT`) | `transactions.type` | `'expense'` (Debit) / `'income'` (Credit) |
-| `Transaction.transactionTimestamp` | `transactions.transaction_date` | `TIMESTAMPTZ` |
-
----
-
-## 4. Security & Privacy Guarantees
-
-1. **Zero Credential Storage**: Netbanking passwords, MPINs, and card numbers never touch Finance Companion servers.
-2. **End-to-End Encryption**: Data in transit is encrypted using 2048-bit RSA/ECC keys generated by our backend. The AA platform itself cannot inspect financial contents.
-3. **User Revocation**: Users can revoke consent anytime via the AA dashboard, immediately halting recurring syncs.
-4. **Data Minimization**: Only transactional and balance data needed for budgeting and net-worth tracking is requested.
+Account discovery, authentication and consent approval should occur in the approved provider flow. Finance Companion handles only the scopes and data required by the agreed integration.

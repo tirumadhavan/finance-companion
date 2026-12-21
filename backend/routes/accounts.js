@@ -195,8 +195,8 @@ router.delete('/:id', async (req, res) => {
 router.post('/transfer', async (req, res) => {
   const { from_account_id, to_account_id, amount_paise, description, date } = req.body;
 
-  const amount = Math.round(Number(amount_paise));
-  if (!from_account_id || !to_account_id || !amount || amount <= 0) {
+  const amount = Number(amount_paise);
+  if (!from_account_id || !to_account_id || !Number.isSafeInteger(amount) || amount <= 0) {
     return res.status(400).json({
       success: false,
       message: 'Valid from_account_id, to_account_id, and positive amount_paise are required.'
@@ -214,18 +214,13 @@ router.post('/transfer', async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    // Row lock both accounts owned by the user
-    const sourceAcc = await client.query(
-      'SELECT id, name, balance_paise FROM public.accounts WHERE id = $1 AND user_id = $2 FOR UPDATE',
-      [from_account_id, req.userId]
+    const { rows: lockedAccounts } = await client.query(
+      'SELECT id, name, balance_paise FROM public.accounts WHERE id = ANY($1::bigint[]) AND user_id = $2 ORDER BY id FOR UPDATE',
+      [[from_account_id, to_account_id], req.userId]
     );
-
-    const destAcc = await client.query(
-      'SELECT id, name, balance_paise FROM public.accounts WHERE id = $1 AND user_id = $2 FOR UPDATE',
-      [to_account_id, req.userId]
-    );
-
-    if (sourceAcc.rows.length === 0 || destAcc.rows.length === 0) {
+    const sourceAcc = lockedAccounts.find(account => String(account.id) === String(from_account_id));
+    const destAcc = lockedAccounts.find(account => String(account.id) === String(to_account_id));
+    if (!sourceAcc || !destAcc) {
       await client.query('ROLLBACK');
       return res.status(404).json({
         success: false,
@@ -234,7 +229,7 @@ router.post('/transfer', async (req, res) => {
     }
 
     // Check available balance
-    if (BigInt(sourceAcc.rows[0].balance_paise) < BigInt(amount)) {
+    if (BigInt(sourceAcc.balance_paise) < BigInt(amount)) {
       await client.query('ROLLBACK');
       return res.status(400).json({
         success: false,
@@ -255,7 +250,7 @@ router.post('/transfer', async (req, res) => {
     );
 
     const txDate = date || new Date().toISOString().split('T')[0];
-    const desc = description || `Transfer from ${sourceAcc.rows[0].name} to ${destAcc.rows[0].name}`;
+    const desc = description || `Transfer from ${sourceAcc.name} to ${destAcc.name}`;
 
     // Record transfer transaction
     const txResult = await client.query(

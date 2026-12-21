@@ -59,6 +59,7 @@ export interface SavingsGoal {
   title: string;
   targetAmount: number;
   currentAmount: number;
+  monthlyContribution?: number;
   targetDate: string; // YYYY-MM-DD
   category: string;
   color: string;
@@ -111,7 +112,7 @@ export interface MonthlyCashFlow {
   income: number;
   expenses: number;
   netSavings: number;
-  savingsRate: number;
+  savingsRate: number | null;
 }
 
 export interface CategorySpendSummary {
@@ -130,7 +131,8 @@ export interface FinancialSummary {
   monthlyIncome: number;
   monthlyExpenses: number;
   netMonthlyCashFlow: number;
-  savingsRate: number;
+  savingsRate: number | null;
+  hasMonthlyHistory: boolean;
   monthlyBudgetTotal: number;
   monthlyBudgetSpent: number;
   budgetUtilizationPercent: number;

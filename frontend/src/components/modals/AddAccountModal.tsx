@@ -30,7 +30,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
       institution: institution.trim() || name.trim(),
       type,
       balance: parsedBalance,
-      mask: mask.trim() || `${Math.floor(1000 + Math.random() * 9000)}`,
+      mask: mask.trim(),
       currency: 'INR',
       color: '#42D392',
       accentColor: '#10B981',

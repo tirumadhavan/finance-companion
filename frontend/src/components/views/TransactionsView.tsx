@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useFinance } from '../../context/FinanceContext';
+import { TransactionImport } from './TransactionImport';
 import { GlassCard } from '../ui/GlassCard';
 import { GlassButton } from '../ui/GlassButton';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -141,6 +142,7 @@ export const TransactionsView: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-20 select-none">
+      <TransactionImport />
       {/* Header matching Reference Image 2 */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>

@@ -11,7 +11,7 @@ router.get('/', async (req, res) => {
   try {
     // Current month start date in YYYY-MM-01 format
     const now = new Date();
-    const startOfMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    const startOfMonth = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' }).format(now) + '-01';
 
     const result = await pool.query(
       `SELECT
@@ -29,7 +29,9 @@ router.get('/', async (req, res) => {
            WHERE t.user_id = b.user_id
              AND t.category = b.category
              AND t.type = 'expense'
-             AND t.transaction_date >= $2),
+             AND NOT (t.category IS NOT DISTINCT FROM 'Savings' AND COALESCE(t.description, '') LIKE 'Contribution to %')
+             AND t.transaction_date >= $2
+             AND t.transaction_date < (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date + 1),
           0
         ) AS spent_paise
        FROM public.budgets b

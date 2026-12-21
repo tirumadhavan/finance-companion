@@ -20,8 +20,14 @@ router.get('/', async (req, res) => {
         color,
         icon_name,
         notes,
-        created_at
-       FROM public.savings_goals
+        created_at,
+        (SELECT CASE WHEN COUNT(DISTINCT date_trunc('month', c.contributed_on)) >= 2
+                     THEN ROUND(SUM(c.amount_paise) / 3.0)::bigint END
+           FROM public.goal_contributions c
+           WHERE c.user_id = g.user_id AND c.goal_id = g.id
+             AND c.contributed_on >= date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata') - interval '3 months'
+             AND c.contributed_on < date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata')) AS monthly_contribution_paise
+       FROM public.savings_goals g
        WHERE user_id = $1
        ORDER BY target_date ASC NULLS LAST, created_at ASC`,
       [req.userId]
@@ -160,8 +166,8 @@ router.post('/:id/contribute', async (req, res) => {
   const goalId = req.params.id;
   const { account_id, amount_paise, date } = req.body;
 
-  const amount = Math.round(Number(amount_paise));
-  if (!account_id || !amount || amount <= 0) {
+  const amount = Number(amount_paise);
+  if (!account_id || !Number.isSafeInteger(amount) || amount <= 0) {
     return res.status(400).json({
       success: false,
       message: 'Valid account_id and positive amount_paise are required.'
@@ -211,9 +217,9 @@ router.post('/:id/contribute', async (req, res) => {
       [amount, goalId, req.userId]
     );
 
-    // 5. Log transaction
+    // Preserve the ledger entry and link the allocation to its goal.
     const txDate = date || new Date().toISOString().split('T')[0];
-    await client.query(
+    const ledger = await client.query(
       `INSERT INTO public.transactions (
         user_id,
         account_id,
@@ -223,7 +229,7 @@ router.post('/:id/contribute', async (req, res) => {
         description,
         transaction_date,
         status
-       ) VALUES ($1, $2, 'expense', $3, 'Savings', $4, $5, 'cleared')`,
+       ) VALUES ($1, $2, 'expense', $3, 'Savings', $4, $5, 'cleared') RETURNING id`,
       [
         req.userId,
         account_id,
@@ -233,6 +239,10 @@ router.post('/:id/contribute', async (req, res) => {
       ]
     );
 
+    await client.query(
+      'INSERT INTO public.goal_contributions (user_id, goal_id, transaction_id, contributed_on, amount_paise) VALUES ($1, $2, $3, $4, $5)',
+      [req.userId, goalId, ledger.rows[0].id, txDate, amount]
+    );
     await client.query('COMMIT');
 
     res.json({

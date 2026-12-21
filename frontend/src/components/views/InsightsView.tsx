@@ -1,4 +1,5 @@
-﻿import React, { useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
+import { PredictiveInsights } from './PredictiveInsights';
 import { useFinance } from "../../context/FinanceContext";
 import { AtmosphericEditorialCard } from "../ui/AtmosphericEditorialCard";
 import { formatCurrency } from "../../utils/formatters";
@@ -41,47 +42,19 @@ export const InsightsView: React.FC = () => {
 
   const topCategory = summary.categoryBreakdown[0] ?? null;
 
-  const aiInsightHtml = useMemo(() => {
-    if (!topCategory) return null;
-    const pct = Math.round(topCategory.percentage);
-    const budgetLimit = topCategory.budgetLimit;
-    if (budgetLimit && topCategory.amount > budgetLimit) {
-      const overage = topCategory.amount - budgetLimit;
-      return `Your <b style="color:#F87171">${topCategory.category}</b> spending has exceeded your budget by <b style="color:#F87171">${formatCurrency(overage, settings.currency, false)}</b> this month. Consider trimming discretionary purchases to stay on track.`;
-    }
-    if (pct >= 30) {
-      return `<b style="color:#F87171">${topCategory.category}</b> accounts for <b style="color:#F87171">${pct}%</b> of your monthly spending. Setting a tighter budget here could free up <b style="color:#10B981">${formatCurrency(topCategory.amount * 0.2, settings.currency, false)}</b> monthly.`;
-    }
-    if (summary.savingsRate > 20) {
-      return `Excellent discipline — your savings rate is <b style="color:#10B981">${Math.round(summary.savingsRate)}%</b> this month. You are on track to build <b style="color:#10B981">${formatCurrency(summary.netMonthlyCashFlow * 12, settings.currency, false)}</b> in annual savings at this pace.`;
-    }
-    return `Your top category is <b style="color:#F5F5F0">${topCategory.category}</b> at ${pct}% of spending. Review your budget limits to optimize your monthly cash flow of <b style="color:#10B981">${formatCurrency(summary.netMonthlyCashFlow, settings.currency, false)}</b>.`;
-  }, [topCategory, summary, settings.currency]);
+  const observation = topCategory
+    ? `${topCategory.category} accounted for ${Math.round(topCategory.percentage)}% of recorded spending this month.`
+    : null;
 
-  const monthlyTrend = useMemo(() => {
-    const now = new Date();
-    return Array.from({ length: 6 }, (_, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-      const label = d.toLocaleString("default", { month: "short" });
-      const year = d.getFullYear();
-      const month = d.getMonth();
-      const total = transactions
-        .filter((tx) => {
-          const txd = new Date(tx.date);
-          return tx.type === "expense" && txd.getFullYear() === year && txd.getMonth() === month;
-        })
-        .reduce((s, tx) => s + tx.amount, 0);
-      return { label, total };
-    });
-  }, [transactions]);
-
+  const monthlyTrend = summary.monthlyCashFlows.map(row => ({ label: row.month, total: row.expenses }));
   const maxMonthly = Math.max(...monthlyTrend.map((m) => m.total), 1);
   const topCatColors = topCategory
     ? (CATEGORY_COLORS[topCategory.category] ?? { icon: "text-[#42D392]", bg: "bg-[#42D392]/15", border: "border-[#42D392]/30" })
     : { icon: "text-[#42D392]", bg: "bg-[#42D392]/15", border: "border-[#42D392]/30" };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-20 select-none">
+    <div className="space-y-6 max-w-7xl mx-auto pb-20">
+      <PredictiveInsights />
       <div>
         <h2 className="text-xl sm:text-2xl font-bold font-editorial text-[#F5F5F0] tracking-tight">
           Insights
@@ -154,19 +127,18 @@ export const InsightsView: React.FC = () => {
             )}
           </div>
 
-          {/* AI Insight */}
+          {/* Recorded spending */}
           <div className="rounded-3xl frosted-glass p-6 border border-white/10 space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#10B981]">
               <Sparkles className="w-4 h-4" />
-              <span>AI Quantitative Observation</span>
+              <span>Spending calculation</span>
             </div>
 
-            {aiInsightHtml ? (
+            {observation ? (
               <>
                 <p
                   className="text-xs sm:text-sm text-[#F5F5F0] leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: aiInsightHtml }}
-                />
+                >{observation}</p>
                 <div className="pt-2 flex items-center justify-between text-xs">
                   <span className="text-[#8E9A92]">Calculated from your active transaction records</span>
                   <button
@@ -273,7 +245,7 @@ export const InsightsView: React.FC = () => {
             <h3 className="text-xs uppercase font-semibold tracking-wider text-[#8E9A92]">Savings Rate</h3>
             <div className="flex items-end gap-2">
               <span className="text-3xl font-bold font-editorial text-[#10B981]">
-                {Math.max(0, Math.round(summary.savingsRate))}%
+                {summary.savingsRate == null ? '—' : Math.round(summary.savingsRate) + '%'}
               </span>
               <span className="text-xs text-[#8E9A92] pb-1">of income saved</span>
             </div>
@@ -281,7 +253,7 @@ export const InsightsView: React.FC = () => {
               <div
                 className="h-full rounded-full transition-all duration-700"
                 style={{
-                  width: `${Math.min(100, Math.max(0, summary.savingsRate))}%`,
+                  width: `${Math.min(100, Math.max(0, summary.savingsRate ?? 0))}%`,
                   background: "linear-gradient(90deg, #06B6D4 0%, #10B981 100%)",
                 }}
               />

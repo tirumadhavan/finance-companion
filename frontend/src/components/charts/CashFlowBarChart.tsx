@@ -151,7 +151,7 @@ export const CashFlowBarChart: React.FC<CashFlowBarChartProps> = ({
             </div>
             <div className="text-[10px] text-[#E5A84B] mt-0.5 pt-0.5 border-t border-white/8 flex items-center justify-between">
               <span>Savings Rate:</span>
-              <span>{data[hoveredIndex].savingsRate}%</span>
+              <span>{data[hoveredIndex].savingsRate == null ? 'Unavailable' : data[hoveredIndex].savingsRate.toFixed(1) + '%'}</span>
             </div>
           </div>
         )}

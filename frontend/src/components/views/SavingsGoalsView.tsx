@@ -65,10 +65,10 @@ export const SavingsGoalsView: React.FC = () => {
 
     const latestTargetDate = validDates.length > 0
       ? new Date(Math.max(...validDates.map((d) => d.getTime())))
-      : new Date(new Date().getFullYear() + 1, 11, 31);
+      : null;
 
     // Completion Quarter
-    const targetQuarter = `Q${Math.ceil((latestTargetDate.getMonth() + 1) / 3)} ${latestTargetDate.getFullYear()}`;
+    const targetQuarter = latestTargetDate ? `Q${Math.ceil((latestTargetDate.getMonth() + 1) / 3)} ${latestTargetDate.getFullYear()}` : 'No target date';
 
     // SVG plotting dimensions (width: 300, height: 80)
     // Baseline y=72 (0%), Top y=12 (100%)
@@ -87,30 +87,17 @@ export const SavingsGoalsView: React.FC = () => {
     const xTarget = svgWidth;
     const yTarget = yTop;
 
-    // Actual progress path (Solid curve from (0, yBaseline) to (xToday, yActual))
-    const cpActualX = xToday / 2;
-    const actualPathD = `M 0 ${yBaseline} Q ${cpActualX} ${yBaseline - (yBaseline - yActual) * 0.3}, ${xToday} ${yActual}`;
+    // Progress of the current goal balance as a portion of the target.
+    const actualPathD = `M 0 ${yBaseline} L ${xToday} ${yActual}`;
     const actualAreaD = `${actualPathD} L ${xToday} ${svgHeight} L 0 ${svgHeight} Z`;
-
-    // Target reference line (Straight dashed line from (0, yBaseline) to (xTarget, yTarget))
     const targetPathD = `M 0 ${yBaseline} L ${xTarget} ${yTarget}`;
-
-    // Projected future line from (xToday, yActual) to estimated completion
-    let projectedPathD = '';
-    let xProjectedEnd = xTarget;
-    let yProjectedEnd = yTarget;
-
-    if (totalSaved < totalTarget) {
-      // If user has savings rate / velocity, project forward
-      projectedPathD = `M ${xToday} ${yActual} Q ${(xToday + xTarget) / 2} ${(yActual + yTarget) / 2}, ${xTarget} ${yTarget}`;
-    }
 
     return {
       totalTarget,
       totalSaved,
       progressPercent,
       targetQuarter,
-      targetDateFormatted: latestTargetDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+      targetDateFormatted: latestTargetDate?.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
       svgWidth,
       svgHeight,
       xToday,
@@ -118,7 +105,6 @@ export const SavingsGoalsView: React.FC = () => {
       actualPathD,
       actualAreaD,
       targetPathD,
-      projectedPathD,
       isComplete: progressPercent >= 100,
     };
   }, [goals]);
@@ -207,7 +193,7 @@ export const SavingsGoalsView: React.FC = () => {
                           </span>
                         </div>
                         <span className="text-[11px] text-[#8E9A92]/80 mt-0.5 block">
-                          Target: {formatDate(g.targetDate, settings.dateFormat)}
+                          {g.targetDate ? formatDate(g.targetDate, settings.dateFormat) : 'No target date'}
                         </span>
                       </div>
                     </div>
@@ -268,7 +254,7 @@ export const SavingsGoalsView: React.FC = () => {
           <div className="rounded-3xl frosted-glass p-6 border border-white/10 space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-[#8E9A92]">
-                Goal Progress Trajectory
+                Goal progress
               </h4>
               {trajectoryData && (
                 <span className="text-[11px] font-bold text-[#10B981] bg-[#10B981]/10 px-2 py-0.5 rounded-full border border-[#10B981]/25">
@@ -314,17 +300,7 @@ export const SavingsGoalsView: React.FC = () => {
                       strokeLinecap="round"
                     />
 
-                    {/* Projected Path (Dotted emerald forward) */}
-                    {trajectoryData.projectedPathD && (
-                      <path
-                        d={trajectoryData.projectedPathD}
-                        fill="none"
-                        stroke="#10B981"
-                        strokeWidth="1.5"
-                        strokeDasharray="3 3"
-                        opacity="0.6"
-                      />
-                    )}
+
 
                     {/* Target End Point Node */}
                     <circle
@@ -387,8 +363,7 @@ export const SavingsGoalsView: React.FC = () => {
             ) : (
               <div className="py-8 text-center text-xs text-[#8E9A92] space-y-1">
                 <Target className="w-6 h-6 mx-auto opacity-30 text-[#42D392]" />
-                <p>No active goals to project trajectory.</p>
-                <p className="text-[11px] opacity-60">Add a savings goal to start tracking progress.</p>
+                <p>Add a goal to track saved and target amounts.</p>
               </div>
             )}
           </div>

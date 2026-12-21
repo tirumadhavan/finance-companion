@@ -8,7 +8,7 @@ import {
   UpcomingBill,
   UserSettings,
 } from '../types/finance';
-import { financeApi } from '../services/financeApi';
+import { financeApi, type RecordedSummary } from '../services/financeApi';
 import { useAuth } from './AuthContext';
 import {
   INITIAL_ACCOUNTS,
@@ -187,17 +187,29 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } finally {
       setIsLoadingData(false);
     }
-  }, [token, resolvedProfile]);
+  }, [token, isDemoMode, resolvedProfile]);
 
   // Fetch when auth changes
   useEffect(() => {
     refreshData();
   }, [refreshData, token, isAuthenticated]);
 
+  const [recorded, setRecorded] = useState<{ token: string; summary: RecordedSummary } | null>(null);
+  useEffect(() => {
+    if (!token || isDemoMode) return;
+    const controller = new AbortController();
+    financeApi.getInsights<{ summary: RecordedSummary }>('summary', token, controller.signal)
+      .then(({ summary }) => setRecorded({ token, summary }))
+      .catch(() => {
+        if (!controller.signal.aborted) setRecorded(null);
+      });
+    return () => controller.abort();
+  }, [token, isDemoMode, transactions, accounts, budgets]);
+
   // Compute dynamic financial summary
   const summary = useMemo(() => {
-    return financeApi.computeFinancialSummary(accounts, transactions, budgets);
-  }, [accounts, transactions, budgets]);
+    return financeApi.computeFinancialSummary(accounts, transactions, budgets, recorded?.token === token ? recorded.summary : null);
+  }, [accounts, transactions, budgets, recorded, token]);
 
   // ==========================================
   // --- ACTIONS ---

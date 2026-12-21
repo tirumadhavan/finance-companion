@@ -32,7 +32,42 @@ const STORAGE_KEYS = {
 const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string) || 'http://localhost:5000/api';
 
+export interface RecordedSummary {
+  total_balance_paise: string;
+  liquid_paise: string;
+  investment_paise: string;
+  liability_paise: string;
+  monthly_income_paise: string;
+  monthly_expenses_paise: string;
+  net_savings_paise: string;
+  savings_rate: number | null;
+  has_current_month_history: boolean;
+  category_spending: { category: string; total_paise: string }[];
+  monthly_trends: { month: string; income_paise: number; expense_paise: number }[];
+}
+
 class FinanceApiService {
+  async importCsv(account: string, csv: string, token: string): Promise<{ imported: number; duplicates: number }> {
+    const response = await fetch(`${API_BASE_URL}/imports/csv`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ account_id: account, csv }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message ?? 'Unable to import this file.');
+    return result;
+  }
+
+  async getInsights<T>(path: 'summary' | 'predictions' | 'balance-history', token: string, signal?: AbortSignal): Promise<T> {
+    const response = await fetch(`${API_BASE_URL}/insights/${path}`, {
+      method: path === 'balance-history' ? 'POST' : 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+      signal,
+      cache: 'no-store',
+    });
+    if (!response.ok) throw new Error('Financial insights could not be loaded.');
+    return response.json();
+  }
   private authToken: string | null = null;
   private isDemoMode: boolean = false;
 
@@ -536,7 +571,8 @@ class FinanceApiService {
           title: r.name,
           targetAmount: Number(r.target_paise) / 100,
           currentAmount: Number(r.saved_paise || 0) / 100,
-          targetDate: r.target_date || new Date().toISOString().split('T')[0],
+          monthlyContribution: r.monthly_contribution_paise == null ? undefined : Number(r.monthly_contribution_paise) / 100,
+          targetDate: r.target_date || '',
           category: r.category || 'General',
           color: r.color || '#42D392',
           iconName: r.icon_name || 'Target',
@@ -857,7 +893,8 @@ class FinanceApiService {
   computeFinancialSummary(
     accounts: Account[],
     transactions: Transaction[],
-    budgets: Budget[]
+    budgets: Budget[],
+    recorded?: RecordedSummary | null
   ): FinancialSummary {
     let totalLiquidCash = 0;
     let totalInvestments = 0;
@@ -874,7 +911,12 @@ class FinanceApiService {
       }
     }
 
-    const totalNetWorth = totalLiquidCash + totalInvestments - totalLiabilities;
+    if (recorded) {
+      totalLiquidCash = Number(recorded.liquid_paise) / 100;
+      totalInvestments = Number(recorded.investment_paise) / 100;
+      totalLiabilities = Number(recorded.liability_paise) / 100;
+    }
+    const totalNetWorth = recorded ? Number(recorded.total_balance_paise) / 100 : totalLiquidCash + totalInvestments - totalLiabilities;
 
     // Filter transactions for current month
     const now = new Date();
@@ -900,8 +942,16 @@ class FinanceApiService {
       }
     }
 
-    const netMonthlyCashFlow = monthlyIncome - monthlyExpenses;
-    const savingsRate = monthlyIncome > 0 ? (netMonthlyCashFlow / monthlyIncome) * 100 : 0;
+    if (!this.isDemoMode) {
+      monthlyIncome = Number(recorded?.monthly_income_paise ?? 0) / 100;
+      monthlyExpenses = Number(recorded?.monthly_expenses_paise ?? 0) / 100;
+      for (const category of Object.keys(categorySpendMap)) delete categorySpendMap[category];
+      for (const entry of recorded?.category_spending ?? []) {
+        categorySpendMap[entry.category || 'Other'] = Number(entry.total_paise) / 100;
+      }
+    }
+    const netMonthlyCashFlow = recorded ? Number(recorded.net_savings_paise) / 100 : monthlyIncome - monthlyExpenses;
+    const savingsRate = recorded ? recorded.savings_rate : monthlyIncome > 0 ? (netMonthlyCashFlow / monthlyIncome) * 100 : null;
 
     const categoryColors: Record<string, string> = {
       'Housing & Rent': '#42D392',
@@ -929,7 +979,7 @@ class FinanceApiService {
       .sort((a, b) => b.amount - a.amount);
 
     const monthlyBudgetTotal = budgets.reduce((sum, b) => sum + b.monthlyLimit, 0);
-    const monthlyBudgetSpent = monthlyExpenses;
+    const monthlyBudgetSpent = categoryBreakdown.reduce((total, entry) => total + (entry.budgetLimit ? entry.amount : 0), 0);
     const budgetUtilizationPercent =
       monthlyBudgetTotal > 0 ? (monthlyBudgetSpent / monthlyBudgetTotal) * 100 : 0;
 
@@ -942,11 +992,22 @@ class FinanceApiService {
       monthlyExpenses,
       netMonthlyCashFlow,
       savingsRate,
+      hasMonthlyHistory: recorded?.has_current_month_history ?? (this.isDemoMode && transactions.length > 0),
       monthlyBudgetTotal,
       monthlyBudgetSpent,
       budgetUtilizationPercent,
       historicalNetWorth: this.isDemoMode ? HISTORICAL_NET_WORTH : [],
-      monthlyCashFlows: this.isDemoMode ? MONTHLY_CASH_FLOWS : [],
+      monthlyCashFlows: this.isDemoMode ? MONTHLY_CASH_FLOWS : (recorded?.monthly_trends ?? []).map(row => {
+        const date = new Date(row.month + '-01T00:00:00Z');
+        return {
+          month: date.toLocaleString('en-IN', { month: 'short', timeZone: 'UTC' }),
+          year: date.getUTCFullYear(),
+          income: row.income_paise / 100,
+          expenses: row.expense_paise / 100,
+          netSavings: (row.income_paise - row.expense_paise) / 100,
+          savingsRate: row.income_paise > 0 ? 100 * (row.income_paise - row.expense_paise) / row.income_paise : null,
+        };
+      }),
       categoryBreakdown,
     };
   }

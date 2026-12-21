@@ -3,6 +3,8 @@ const pool = require('../config/db');
 const { authenticateToken } = require('../middleware/auth');
 
 const router = express.Router();
+const dateInIndia = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+const { predict } = require('../services/predict');
 
 router.use(authenticateToken);
 
@@ -10,16 +12,22 @@ router.use(authenticateToken);
 router.get('/summary', async (req, res) => {
   try {
     const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
-    const startOfMonth = `${currentYear}-${currentMonth}-01`;
+    const today = dateInIndia(now);
+    const monthStart = today.slice(0, 7) + '-01';
 
     // 1. Total Balance across all accounts
     const balanceResult = await pool.query(
-      'SELECT COALESCE(SUM(balance_paise), 0) AS total_balance_paise, COUNT(*) AS total_accounts FROM public.accounts WHERE user_id = $1',
+      `SELECT COALESCE(SUM(balance_paise) FILTER (
+          WHERE account_type IN ('checking', 'savings', 'wallet') AND balance_paise >= 0), 0) AS liquid_paise,
+        COALESCE(SUM(balance_paise) FILTER (WHERE account_type = 'investment'), 0) AS investment_paise,
+        COALESCE(SUM(ABS(balance_paise)) FILTER (WHERE account_type = 'credit'
+          OR (account_type IN ('checking', 'savings', 'wallet') AND balance_paise < 0)), 0) AS liability_paise,
+        COUNT(*) AS total_accounts
+       FROM public.accounts WHERE user_id = $1`,
       [req.userId]
     );
-    const totalBalancePaise = BigInt(balanceResult.rows[0].total_balance_paise);
+    const { liquid_paise, investment_paise, liability_paise } = balanceResult.rows[0];
+    const totalBalancePaise = BigInt(liquid_paise) + BigInt(investment_paise) - BigInt(liability_paise);
     const totalAccounts = parseInt(balanceResult.rows[0].total_accounts, 10);
 
     // 2. Current Month Income & Expenses
@@ -29,10 +37,11 @@ router.get('/summary', async (req, res) => {
         COALESCE(SUM(amount_paise), 0) AS total_paise
        FROM public.transactions
        WHERE user_id = $1
-         AND transaction_date >= $2
+         AND transaction_date >= $2 AND transaction_date < ($3::date + 1)
          AND type IN ('income', 'expense')
+         AND NOT (category IS NOT DISTINCT FROM 'Savings' AND COALESCE(description, '') LIKE 'Contribution to %')
        GROUP BY type`,
-      [req.userId, startOfMonth]
+      [req.userId, monthStart, today]
     );
 
     let monthlyIncomePaise = 0n;
@@ -45,8 +54,8 @@ router.get('/summary', async (req, res) => {
 
     const netSavingsPaise = monthlyIncomePaise - monthlyExpensesPaise;
     const savingsRate = monthlyIncomePaise > 0n
-      ? Math.max(0, Math.min(100, Math.round(Number(netSavingsPaise * 100n / monthlyIncomePaise))))
-      : 0;
+      ? Number(netSavingsPaise) / Number(monthlyIncomePaise) * 100
+      : null;
 
     // 3. Category Breakdown for current month
     const categorySpending = await pool.query(
@@ -56,11 +65,12 @@ router.get('/summary', async (req, res) => {
         COUNT(*) AS transaction_count
        FROM public.transactions
        WHERE user_id = $1
-         AND transaction_date >= $2
+         AND transaction_date >= $2 AND transaction_date < ($3::date + 1)
          AND type = 'expense'
+         AND NOT (category IS NOT DISTINCT FROM 'Savings' AND COALESCE(description, '') LIKE 'Contribution to %')
        GROUP BY category
        ORDER BY total_paise DESC`,
-      [req.userId, startOfMonth]
+      [req.userId, monthStart, today]
     );
 
     // 4. Monthly Trend (Past 6 months)
@@ -71,11 +81,13 @@ router.get('/summary', async (req, res) => {
         COALESCE(SUM(amount_paise), 0) AS total_paise
        FROM public.transactions
        WHERE user_id = $1
-         AND transaction_date >= (CURRENT_DATE - INTERVAL '6 months')
+         AND transaction_date >= ($2::date - INTERVAL '5 months')
+         AND transaction_date < ($3::date + 1)
          AND type IN ('income', 'expense')
+         AND NOT (category IS NOT DISTINCT FROM 'Savings' AND COALESCE(description, '') LIKE 'Contribution to %')
        GROUP BY TO_CHAR(transaction_date, 'YYYY-MM'), type
        ORDER BY month ASC`,
-      [req.userId]
+      [req.userId, monthStart, today]
     );
 
     // Format monthly trends
@@ -102,7 +114,7 @@ router.get('/summary', async (req, res) => {
         t.status,
         a.name AS account_name
        FROM public.transactions t
-       LEFT JOIN public.accounts a ON t.account_id = a.id
+       LEFT JOIN public.accounts a ON t.account_id = a.id AND t.user_id = a.user_id
        WHERE t.user_id = $1
        ORDER BY t.transaction_date DESC, t.created_at DESC
        LIMIT 5`,
@@ -121,9 +133,10 @@ router.get('/summary', async (req, res) => {
        FROM public.bills
        WHERE user_id = $1
          AND status != 'paid'
+         AND due_date BETWEEN $2::date AND $2::date + 30
        ORDER BY due_date ASC
        LIMIT 5`,
-      [req.userId]
+      [req.userId, today]
     );
 
     // 7. Goals summary
@@ -142,10 +155,14 @@ router.get('/summary', async (req, res) => {
       summary: {
         total_balance_paise: totalBalancePaise.toString(),
         total_accounts: totalAccounts,
+        liquid_paise: String(liquid_paise),
+        investment_paise: String(investment_paise),
+        liability_paise: String(liability_paise),
         monthly_income_paise: monthlyIncomePaise.toString(),
         monthly_expenses_paise: monthlyExpensesPaise.toString(),
         net_savings_paise: netSavingsPaise.toString(),
         savings_rate: savingsRate,
+        has_current_month_history: currentMonthTxs.rows.length > 0,
         category_spending: categorySpending.rows,
         monthly_trends: monthlyTrends,
         recent_transactions: recentTxs.rows,
@@ -160,6 +177,42 @@ router.get('/summary', async (req, res) => {
   } catch (error) {
     console.error('Failed to generate insights summary:', error.message);
     res.status(500).json({ success: false, message: 'Unable to calculate financial summary.' });
+  }
+});
+
+router.post('/balance-history', async (req, res) => {
+  const today = dateInIndia(new Date());
+  try {
+    await pool.query(
+      `INSERT INTO public.balance_snapshots (user_id, observation_date, balance_paise)
+       SELECT $1, $2, SUM(CASE WHEN account_type = 'credit' THEN -ABS(balance_paise) ELSE balance_paise END)
+       FROM public.accounts WHERE user_id = $1 HAVING COUNT(*) > 0
+       ON CONFLICT (user_id, observation_date) DO UPDATE
+       SET balance_paise = EXCLUDED.balance_paise, observed_at = EXCLUDED.observed_at
+       WHERE public.balance_snapshots.observed_at <= EXCLUDED.observed_at`,
+      [req.userId, today]
+    );
+    const { rows } = await pool.query(
+      `SELECT observation_date::text AS date, balance_paise
+       FROM public.balance_snapshots
+       WHERE user_id = $1 AND observation_date BETWEEN $2::date - 364 AND $2::date
+       ORDER BY observation_date`,
+      [req.userId, today]
+    );
+    res.json({ observations: rows });
+  } catch (error) {
+    console.error('Balance history unavailable:', error.code);
+    res.status(503).json({ message: 'Balance history is unavailable.' });
+  }
+});
+
+router.get('/predictions', async (req, res) => {
+  try {
+    const predictions = await predict(pool, req.userId, dateInIndia(new Date()));
+    res.json(predictions);
+  } catch (error) {
+    console.error('Prediction request failed:', error.name);
+    res.status(503).json({ message: 'Predictive insights are temporarily unavailable.' });
   }
 });
 

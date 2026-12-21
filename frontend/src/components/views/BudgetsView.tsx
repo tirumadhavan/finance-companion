@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 
 export const BudgetsView: React.FC = () => {
-  const { budgets, transactions, settings } = useFinance();
+  const { budgets, summary, settings } = useFinance();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -40,16 +40,9 @@ export const BudgetsView: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Compute spend per category from actual transactions
-  const categorySpends = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const tx of transactions) {
-      if (tx.type === 'expense') {
-        map[tx.category] = (map[tx.category] || 0) + tx.amount;
-      }
-    }
-    return map;
-  }, [transactions]);
+  const categorySpends = useMemo(() => Object.fromEntries(
+    summary.categoryBreakdown.map(entry => [entry.category, entry.amount]),
+  ), [summary.categoryBreakdown]);
 
   // Unique categories from configured budgets
   const availableCategories = useMemo(() => {
@@ -83,7 +76,7 @@ export const BudgetsView: React.FC = () => {
   }, [budgets, categorySpends, selectedCategory]);
 
   const activePercentage = activeBudgetLimit > 0
-    ? Math.min(100, Math.round((activeBudgetSpent / activeBudgetLimit) * 100))
+    ? Math.round((activeBudgetSpent / activeBudgetLimit) * 100)
     : 0;
 
   // Category icons mapping

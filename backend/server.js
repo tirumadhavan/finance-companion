@@ -13,6 +13,7 @@ const budgetsRouter = require('./routes/budgets');
 const goalsRouter = require('./routes/goals');
 const billsRouter = require('./routes/bills');
 const insightsRouter = require('./routes/insights');
+const importsRouter = require('./routes/imports');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -30,7 +31,7 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
-    return callback(null, true);
+    return callback(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -81,6 +82,7 @@ app.use('/api/budgets', budgetsRouter);
 app.use('/api/goals', goalsRouter);
 app.use('/api/bills', billsRouter);
 app.use('/api/insights', insightsRouter);
+app.use('/api/imports', importsRouter);
 
 // 404 handler for undefined API routes (Express 5 compatible)
 app.use('/api', (req, res) => {
@@ -99,7 +101,7 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, '127.0.0.1', () => {
   console.log(`Finance Companion backend running on http://localhost:${PORT}`);
 });
 

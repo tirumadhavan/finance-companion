@@ -114,7 +114,7 @@ export const DashboardView: React.FC = () => {
             Good morning, {settings.userProfile.name ? settings.userProfile.name.split(' ')[0] : 'there'}
           </h1>
           <p className="text-xs sm:text-sm text-[#8E9A92] font-medium mt-0.5">
-            Your financial journey is on track.
+            Your accounts and spending at a glance.
           </p>
         </div>
       </div>
@@ -155,9 +155,9 @@ export const DashboardView: React.FC = () => {
               {accounts.length > 0 ? (
                 <div className="inline-flex items-center gap-1 text-xs font-semibold text-[#10B981] bg-[#10B981]/10 border border-[#10B981]/25 px-2.5 py-0.5 rounded-full">
                   <TrendingUp className="w-3.5 h-3.5" />
-                  <span>{summary.savingsRate > 0 ? `${Math.round(summary.savingsRate)}%` : 'Active'}</span>
+                  <span>{summary.savingsRate != null ? `${Math.round(summary.savingsRate)}%` : '—'}</span>
                   <span className="text-[#8E9A92] text-[10px] font-normal ml-0.5">
-                    {summary.savingsRate > 0 ? 'savings rate' : 'portfolio'}
+                    {'savings rate'}
                   </span>
                 </div>
               ) : (
@@ -384,7 +384,7 @@ export const DashboardView: React.FC = () => {
         <div className="lg:col-span-5">
           <AtmosphericEditorialCard
             quote={`Small steps\ntoday, big freedom\ntomorrow.`}
-            subtext="Your wealth trajectory continues to build momentum."
+            subtext="Review your recorded accounts and activity."
             heightClass="h-full min-h-[220px]"
           />
         </div>

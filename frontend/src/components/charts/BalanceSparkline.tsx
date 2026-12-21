@@ -1,4 +1,6 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { financeApi } from '../../services/financeApi';
 import { Account, Transaction } from '../../types/finance';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { TrendingUp, TrendingDown, Calendar, AlertCircle } from 'lucide-react';
@@ -27,6 +29,22 @@ export const BalanceSparkline: React.FC<BalanceSparklineProps> = ({
   const [timeRange, setTimeRange] = useState<TimeRange>('30D');
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const { token, isDemoMode } = useAuth();
+  const [recorded, setRecorded] = useState<{ owner: string; observations: { date: string; balance_paise: string }[] }>();
+  useEffect(() => {
+    if (!token || isDemoMode) return;
+    const controller = new AbortController();
+    financeApi.getInsights<{ observations: { date: string; balance_paise: string }[] }>(
+      'balance-history', token, controller.signal
+    ).then(({ observations }) => {
+      setRecorded({ owner: token, observations });
+      setHoveredIndex(null);
+    }).catch(() => {
+      if (!controller.signal.aborted) setRecorded(undefined);
+    });
+    return () => controller.abort();
+  }, [token, isDemoMode, accounts, transactions]);
 
   const width = 500;
   const svgHeight = 110;
@@ -101,8 +119,9 @@ export const BalanceSparkline: React.FC<BalanceSparklineProps> = ({
 
     // Generate chronological date points
     const datePoints: Date[] = [];
-    for (let i = 0; i < numPoints; i++) {
-      const d = new Date(rangeStartDate.getTime() + (i / (numPoints - 1)) * (today.getTime() - rangeStartDate.getTime()));
+    const demoStart = Math.min(today.getTime(), Math.max(rangeStartDate.getTime(), earliestDate.getTime()));
+    for (let i = 0; isDemoMode && i < numPoints; i++) {
+      const d = new Date(demoStart + (i / (numPoints - 1)) * (today.getTime() - demoStart));
       datePoints.push(d);
     }
 
@@ -178,6 +197,19 @@ export const BalanceSparkline: React.FC<BalanceSparklineProps> = ({
       });
     });
 
+    if (!isDemoMode && recorded?.owner === token) {
+      const start = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(rangeStartDate);
+      for (const observation of recorded.observations.filter(entry => entry.date >= start)) {
+        const balance = Number(observation.balance_paise) / 100;
+        points.push({
+          date: new Date(observation.date + 'T12:00:00'),
+          balance,
+          deltaVsPrev: points.length ? balance - points[points.length - 1].balance : 0,
+        });
+      }
+    }
+    if (points.length === 0) return null;
+
     // Net change across selected time period
     const startBalance = points[0].balance;
     const endBalance = points[points.length - 1].balance;
@@ -193,7 +225,7 @@ export const BalanceSparkline: React.FC<BalanceSparklineProps> = ({
     const balRange = maxBal - minBal || 1;
 
     const svgPoints = points.map((p, i) => {
-      const x = (i / (points.length - 1)) * width;
+      const x = points.length === 1 ? width / 2 : (i / (points.length - 1)) * width;
       // Invert Y (higher balance = lower Y coordinate)
       const normalizedY = (p.balance - minBal) / balRange;
       const y = yPaddingTop + usableHeight * (1 - normalizedY);
@@ -224,7 +256,7 @@ export const BalanceSparkline: React.FC<BalanceSparklineProps> = ({
         year: 'numeric',
       }),
     };
-  }, [isEmpty, accounts, transactions, timeRange, currentTotalBalance, earliestDate, internalAccountIds, currency, privacyMode]);
+  }, [isEmpty, accounts, transactions, timeRange, currentTotalBalance, earliestDate, internalAccountIds, currency, privacyMode, token, isDemoMode, recorded]);
 
   // Empty state handling
   if (isEmpty || !historyData) {
@@ -246,17 +278,17 @@ export const BalanceSparkline: React.FC<BalanceSparklineProps> = ({
           />
         </svg>
         <span className="text-[11px] text-[#8E9A92] -mt-2">
-          No balance trajectory yet — link or create an account to start tracking
+          No recorded balance observations in this range
         </span>
       </div>
     );
   }
 
-  const activePoint = hoveredIndex !== null ? historyData.points[hoveredIndex] : historyData.points[historyData.points.length - 1];
+  const activePoint = historyData.points[hoveredIndex ?? historyData.points.length - 1] ?? historyData.points[historyData.points.length - 1];
   const isPositiveChange = historyData.periodChange >= 0;
 
   // Handle pointer tracking across SVG
-  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+  const handleMouseMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const clientX = e.clientX - rect.left;
     const ratio = Math.max(0, Math.min(1, clientX / rect.width));
@@ -291,7 +323,7 @@ export const BalanceSparkline: React.FC<BalanceSparklineProps> = ({
               {historyData.periodChangePercent.toFixed(1)}%)
             </span>
           </div>
-          <span className="text-[10px] text-[#8E9A92]">over {timeRange}</span>
+          <span className="text-[10px] text-[#8E9A92]">{historyData.points.length === 1 ? 'One observation' : 'Between observations'}</span>
         </div>
 
         {/* Time Range Pills */}
@@ -299,6 +331,7 @@ export const BalanceSparkline: React.FC<BalanceSparklineProps> = ({
           {(['7D', '30D', '3M', '6M', '1Y'] as TimeRange[]).map((tr) => (
             <button
               key={tr}
+              aria-pressed={timeRange === tr}
               onClick={() => {
                 setTimeRange(tr);
                 setHoveredIndex(null);
@@ -321,8 +354,18 @@ export const BalanceSparkline: React.FC<BalanceSparklineProps> = ({
           viewBox={`0 0 ${width} ${svgHeight}`}
           className="w-full h-auto overflow-visible cursor-crosshair"
           style={{ maxHeight: `${height}px` }}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
+          tabIndex={0}
+          role="img"
+          aria-label="Balance observations. Use arrow keys to inspect values."
+          onPointerMove={handleMouseMove}
+          onPointerDown={handleMouseMove}
+          onPointerLeave={handleMouseLeave}
+          onKeyDown={event => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            const offset = event.key === 'ArrowLeft' ? -1 : 1;
+            setHoveredIndex(index => Math.min(historyData.points.length - 1, Math.max(0, (index ?? historyData.points.length - 1) + offset)));
+          }}
         >
           <defs>
             {/* Glowing Area Fill */}
@@ -449,10 +492,10 @@ export const BalanceSparkline: React.FC<BalanceSparklineProps> = ({
       </div>
 
       {/* Honest Data Completeness Notice if Range Exceeds Available Records */}
-      {historyData.hasLimitedHistory && (
+      {isDemoMode && historyData.hasLimitedHistory && (
         <div className="flex items-center gap-1.5 text-[10px] text-[#8E9A92]/70 pt-0.5 px-1">
           <AlertCircle className="w-3 h-3 shrink-0 text-[#06B6D4]" />
-          <span>Verified activity tracked since {historyData.reliableStartDateFormatted}. Earlier periods held constant.</span>
+          <span>Demo activity starts {historyData.reliableStartDateFormatted}.</span>
         </div>
       )}
     </div>

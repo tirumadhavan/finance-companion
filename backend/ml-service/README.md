@@ -7,6 +7,8 @@ This is the dedicated Python Machine Learning and Financial Intelligence service
 ## 1. Environment & Tech Stack
 
 - **Python Runtime**: Python 3.12 (64-bit)
+The running service uses deterministic statistical baselines. Model comparisons run offline via `python -m app.evaluate` after dataset generation. See [evaluation results](../../docs/MODEL_EVALUATION.md) for the retained methods and synthetic-data limits.
+
 - **Key Dependencies**:
   - `numpy` & `pandas`: Vectorized time series processing and rolling financial feature engineering.
   - `scikit-learn`: Isolation Forest anomaly detection and linear/ensemble forecasting.
@@ -50,7 +52,7 @@ backend/ml-service/
 
 ```cmd
 :: 1. Navigate to the service folder
-cd /d "e:\finance companion\backend\ml-service"
+cd /d "E:\Finance-Companion-Intelligence\backend\ml-service"
 
 :: 2. Create the virtual environment using Python 3.12 (or uv venv)
 uv venv venv --python 3.12
@@ -92,6 +94,6 @@ venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000 --reload
 ## 4. Security & Internal Service Authentication
 
 1. **Internal Only**: The service binds to `127.0.0.1:8000` and is **never** exposed to the frontend browser or public internet.
-2. **Service-to-Service Token**: All protected endpoints require header `X-Internal-Secret: <ML_INTERNAL_SECRET>` (configured in `app/core/config.py`). Requests without this secret return HTTP 401 Unauthorized.
+2. **Service-to-Service Token**: Set `ML_INTERNAL_SECRET` in the environment before starting the service. `/api/v1/status` and `POST /api/v1/inference` require the matching `X-Internal-Secret` header and reject requests if the token is unset or invalid.
 3. **Zero Supabase Superuser Privileges**: The ML service never queries the PostgreSQL database directly; Express passes user-scoped data payloads directly after token authentication.
 

@@ -48,7 +48,10 @@ async function authenticateToken(req, res, next) {
       try {
         const secret = new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET);
         const verified = await jwtVerify(token, secret, {
+          issuer: `${SUPABASE_PROJECT_URL}/auth/v1`,
           audience: 'authenticated',
+          algorithms: ['HS256'],
+          requiredClaims: ['exp', 'sub'],
         });
         payload = verified.payload;
       } catch (hmacErr) {
@@ -69,7 +72,7 @@ async function authenticateToken(req, res, next) {
     }
 
     // 2. Derive user info from verified claims
-    if (!payload.sub) {
+    if (!payload.sub || typeof payload.exp !== 'number' || payload.role !== 'authenticated') {
       return res.status(401).json({
         success: false,
         error: 'Unauthorized',
