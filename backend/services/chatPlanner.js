@@ -21,6 +21,7 @@ const instructions = [
   'Use amount only for purchase or a goal scenario. Copy the amount verbatim without a currency symbol. Use empty filter and amount when unspecified.',
   'Default period is this_month. Use help when the request is outside these lookups or needs clarification.',
   'Example: {"question":"How much did I spend on food?"} -> {"action":"category","period":"this_month","filter":"food","amount":""}.',
+  'Example: {"question":"Can I spend ₹5,000?"} -> {"action":"purchase","period":"this_month","filter":"","amount":"5000"}.',
   'Follow-up example: {"question":"And last month?","previous_lookup":{"action":"category","period":"this_month","filter":"food","amount":""}} -> {"action":"category","period":"last_month","filter":"food","amount":""}.'
 ].join('\n');
 
@@ -40,6 +41,10 @@ async function planQuestion(question, previous, lastQuestion, signal) {
   if (!response.ok) throw new Error('Local model request failed');
   const plan = validatePlan(await response.json());
   if (!plan) throw new Error('Local model returned an invalid lookup');
+  // Explicit purchase scenarios must not be mistaken for savings contributions.
+  if (plan.action === 'goals' && /\b(?:spend|buy|purchase)\b/i.test(question) && !/\b(?:goal|save|contribute)\b/i.test(question)) {
+    return { ...plan, action: 'purchase', filter: '' };
+  }
   return plan;
 }
 
