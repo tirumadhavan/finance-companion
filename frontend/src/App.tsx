@@ -206,14 +206,13 @@ const DashboardApp: React.FC<{ onNavigateHome: () => void }> = ({ onNavigateHome
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
-          {isLoadingData ? (
-            <div className="h-64 flex flex-col items-center justify-center gap-3 text-xs text-[#8E9A92]">
-              <span className="w-6 h-6 border-2 border-[#42D392] border-t-transparent rounded-full animate-spin" />
-              <span>Synchronizing with PostgreSQL ledger...</span>
+          {isLoadingData && (
+            <div role="status" className="mb-3 mx-auto flex max-w-7xl items-center gap-2 text-xs text-emerald-100/70">
+              <span className="w-3 h-3 border border-emerald-300 border-t-transparent rounded-full animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              <span>Updating financial records…</span>
             </div>
-          ) : (
-            renderActiveView()
           )}
+          {renderActiveView()}
         </main>
 
         {/* Mobile bottom navigation bar */}
