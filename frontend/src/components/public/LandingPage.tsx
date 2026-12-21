@@ -75,6 +75,7 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
         <nav className={menuOpen ? 'fc-nav-links is-open' : 'fc-nav-links'} aria-label="Main navigation">
           <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
           <a href="#forecasting" onClick={() => setMenuOpen(false)}>Forecasts</a>
+          <a href="#launch-film" onClick={() => setMenuOpen(false)}>Watch</a>
           <a href="#model" onClick={() => setMenuOpen(false)}>Private AI</a>
           <a href="#local-ai" onClick={() => setMenuOpen(false)}>Download</a>
           <a href="#founder" onClick={() => setMenuOpen(false)}>About</a>
@@ -131,6 +132,21 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
               <span><CalendarDays size={19} /> Bills</span><span><Target size={19} /> Savings goals</span><span><Sparkles size={19} /> Private AI</span>
             </div>
           </div>
+        </section>
+
+        <section className="fc-width fc-section fc-film" id="launch-film" aria-labelledby="fc-film-title">
+          <div className="fc-film-copy fc-scroll-in">
+            <h2 id="fc-film-title">See it<br /><em>in action.</em></h2>
+            <p>Watch a 32-second preview of the dashboard, spending breakdowns, and savings goals.</p>
+            <button className="fc-btn fc-btn-outline" onClick={onEnterDemo}>Try the interactive demo <ArrowRight size={16} /></button>
+          </div>
+          <figure className="fc-film-screen fc-scroll-in">
+            <video aria-label="Finance Companion launch film" controls playsInline preload="none" poster="/media/launch.webp">
+              <source src="/media/launch.mp4" type="video/mp4" />
+              <a href="/media/launch.mp4">Open the launch film</a>
+            </video>
+            <figcaption>Finance Companion launch film · Sample data</figcaption>
+          </figure>
         </section>
 
         <MotionInterlude onEnterDemo={onEnterDemo} />

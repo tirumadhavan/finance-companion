@@ -2,6 +2,7 @@ import { BrandLogo } from '../ui/BrandLogo';
 import React, { useState } from 'react';
 import {
   Search,
+  CircleHelp,
   Bell,
   Eye,
   EyeOff,
@@ -16,11 +17,13 @@ import { formatCurrency, formatRelativeDate } from '../../utils/formatters';
 interface TopBarProps {
   onToggleMobileMenu: () => void;
   isMobileMenuOpen: boolean;
+  onOpenHelp: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
   onToggleMobileMenu,
   isMobileMenuOpen,
+  onOpenHelp,
 }) => {
   const {
     activeTab,
@@ -85,6 +88,11 @@ export const TopBar: React.FC<TopBarProps> = ({
             <kbd className="hidden md:inline-block px-1.5 py-0.5 text-[10px] bg-white/6 rounded text-[#8E9A92] border border-white/10 font-mono">
               ⌘K
             </kbd>
+          </button>
+
+          <button type="button" onClick={onOpenHelp} aria-label="Help and walkthrough" title="Help and walkthrough"
+            className="flex shrink-0 items-center gap-1.5 rounded-full p-2 text-xs text-[#b4beb3] hover:bg-white/6 hover:text-white focus-visible:outline-2 focus-visible:outline-[#def996]">
+            <CircleHelp size={16} aria-hidden="true" /> <span className="hidden lg:inline">Help</span>
           </button>
 
           {/* Privacy Toggle */}

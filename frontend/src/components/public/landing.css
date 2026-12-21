@@ -257,3 +257,44 @@
   .fc-btn, .fc-glass-card { transition: none; }
   .fc-btn:hover, .fc-glass-card:hover { transform: none; }
 }
+
+.fc-film {
+  display: grid;
+  grid-template-columns: minmax(210px, .72fr) minmax(0, 1.28fr);
+  align-items: center;
+  gap: clamp(22px, 6vw, 80px);
+}
+
+.fc-film-copy > p {
+  color: var(--muted);
+  margin-block: 15px 20px;
+  max-width: 360px;
+  line-height: 1.6;
+}
+
+.fc-film-screen {
+  overflow: hidden;
+  border: 1px solid #d8efad3d;
+  border-radius: 18px;
+  background: #121d16;
+  box-shadow: 0 14px 48px #0005;
+}
+
+.fc-film-screen video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #080d0b;
+}
+
+.fc-film-screen figcaption {
+  padding: 11px 15px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .fc-film { grid-template-columns: 1fr; }
+  .fc-film-copy h2 br { display: none; }
+}

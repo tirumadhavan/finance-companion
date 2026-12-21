@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { WalkthroughDialog, WalkthroughWelcome, useWalkthroughHelp } from './components/ui/WalkthroughHelp';
 import { BrandLogo } from './components/ui/BrandLogo';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { FinanceProvider, useFinance } from './context/FinanceContext';
@@ -48,6 +49,7 @@ const DashboardApp: React.FC<{ onNavigateHome: () => void }> = ({ onNavigateHome
 
   const { user, isDemoMode, signOut } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const walkthrough = useWalkthroughHelp();
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -204,6 +206,7 @@ const DashboardApp: React.FC<{ onNavigateHome: () => void }> = ({ onNavigateHome
         <TopBar
           onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           isMobileMenuOpen={isMobileMenuOpen}
+          onOpenHelp={walkthrough.open}
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
@@ -213,6 +216,7 @@ const DashboardApp: React.FC<{ onNavigateHome: () => void }> = ({ onNavigateHome
               <span>Updating financial records…</span>
             </div>
           )}
+          {walkthrough.showWelcome && <WalkthroughWelcome onWatch={walkthrough.open} onDismiss={walkthrough.dismiss} />}
           {renderActiveView()}
         </main>
 
@@ -222,6 +226,7 @@ const DashboardApp: React.FC<{ onNavigateHome: () => void }> = ({ onNavigateHome
 
       {/* Global Modals */}
       <SearchModal />
+      {walkthrough.isOpen && <WalkthroughDialog onClose={walkthrough.close} />}
 
       <AddTransactionModal
         isOpen={isAddTxModalOpen}
