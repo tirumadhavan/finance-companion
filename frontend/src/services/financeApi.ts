@@ -894,6 +894,7 @@ class FinanceApiService {
     accounts: Account[],
     transactions: Transaction[],
     budgets: Budget[],
+    demoMode: boolean,
     recorded?: RecordedSummary | null
   ): FinancialSummary {
     let totalLiquidCash = 0;
@@ -925,6 +926,7 @@ class FinanceApiService {
 
     let monthlyIncome = 0;
     let monthlyExpenses = 0;
+    let hasDemoMonthActivity = false;
     const categorySpendMap: Record<string, number> = {};
 
     for (const tx of transactions) {
@@ -932,7 +934,8 @@ class FinanceApiService {
       const isCurrentMonth =
         txDate.getFullYear() === currentYear && txDate.getMonth() === currentMonth;
 
-      if (isCurrentMonth) {
+      if (isCurrentMonth && tx.type !== 'transfer') {
+        hasDemoMonthActivity = true;
         if (tx.type === 'income') {
           monthlyIncome += tx.amount;
         } else if (tx.type === 'expense') {
@@ -942,7 +945,7 @@ class FinanceApiService {
       }
     }
 
-    if (!this.isDemoMode) {
+    if (!demoMode) {
       monthlyIncome = Number(recorded?.monthly_income_paise ?? 0) / 100;
       monthlyExpenses = Number(recorded?.monthly_expenses_paise ?? 0) / 100;
       for (const category of Object.keys(categorySpendMap)) delete categorySpendMap[category];
@@ -992,12 +995,12 @@ class FinanceApiService {
       monthlyExpenses,
       netMonthlyCashFlow,
       savingsRate,
-      hasMonthlyHistory: recorded?.has_current_month_history ?? (this.isDemoMode && transactions.length > 0),
+      hasMonthlyHistory: recorded?.has_current_month_history ?? (demoMode && hasDemoMonthActivity),
       monthlyBudgetTotal,
       monthlyBudgetSpent,
       budgetUtilizationPercent,
-      historicalNetWorth: this.isDemoMode ? HISTORICAL_NET_WORTH : [],
-      monthlyCashFlows: this.isDemoMode ? MONTHLY_CASH_FLOWS : (recorded?.monthly_trends ?? []).map(row => {
+      historicalNetWorth: demoMode ? HISTORICAL_NET_WORTH : [],
+      monthlyCashFlows: demoMode ? MONTHLY_CASH_FLOWS : (recorded?.monthly_trends ?? []).map(row => {
         const date = new Date(row.month + '-01T00:00:00Z');
         return {
           month: date.toLocaleString('en-IN', { month: 'short', timeZone: 'UTC' }),

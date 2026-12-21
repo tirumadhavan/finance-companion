@@ -1,0 +1,214 @@
+.workspace-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #c7eed531;
+  border-radius: 24px;
+  background: #11221c;
+}
+
+.workspace-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #091711 7%, #0b1814db 44%, #10241f41 100%),
+    url("/assets/companion-wave.webp") 70% 49% / cover;
+}
+
+.insights-banner::before {
+  background-position: center, 72% 59%;
+}
+
+.workspace-banner-copy {
+  max-width: 610px;
+  padding: clamp(20px, 4vw, 42px);
+}
+
+.workspace-banner h1 {
+  color: #f1f9f1;
+  font-size: clamp(30px, 4.6vw, 52px);
+  letter-spacing: -0.055em;
+  font-weight: 620;
+  line-height: 1.06;
+}
+
+.workspace-banner p {
+  margin-top: 9px;
+  color: #c0d5ca;
+  line-height: 1.6;
+  max-width: 440px;
+  font-size: 14px;
+}
+
+.workspace-primary,
+.workspace-secondary,
+.workspace-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid #c7eed531;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s, transform .2s, border-color .2s;
+}
+
+.workspace-primary {
+  background: #d6fa9d;
+  color: #182619;
+}
+
+.workspace-secondary,
+.workspace-prompt {
+  background: #c5f9d312;
+  color: #e2f5e9;
+}
+
+.workspace-prompt {
+  padding-block: 5px;
+  min-height: 34px;
+  font-size: 12px;
+  text-align: left;
+}
+
+.workspace-primary:hover { background: #e7ffc4; }
+.workspace-secondary:hover,
+.workspace-prompt:hover { background: #c5f9d328; }
+
+.workspace-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: start;
+  padding: 13px 15px;
+  background: linear-gradient(147deg, #172b22, #101a17);
+  border: 1px solid #c7eed529;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform .2s, border-color .2s;
+}
+
+.workspace-shortcut:hover {
+  transform: translateY(-3px);
+  border-color: #bff49d7a;
+}
+
+.workspace-icon {
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: #c8f79f;
+  background: #a3e38a18;
+  border: 1px solid #c6efb236;
+  border-radius: 11px;
+}
+
+.workspace-assistant {
+  background: radial-gradient(ellipse at 95% 2%, #28634b60, transparent 65%), #12201b;
+}
+
+.workspace-composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: 1px solid #b3edc664;
+  background: #091511;
+  border-radius: 14px;
+}
+
+.workspace-composer:focus-within { border-color: #d6fa9d; }
+
+.workspace-composer input {
+  flex: 1;
+  min-width: 0;
+  color: white;
+  padding: 8px;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+}
+
+.workspace-composer input::placeholder { color: #b6c9bd; }
+
+.workspace-composer button {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+  background: #d6fa9d;
+  color: #182619;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.workspace-composer button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.workspace-reply { animation: workspace-in .3s ease-out both; }
+
+@keyframes workspace-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-reply { animation: none; }
+  .workspace-shortcut,
+  .workspace-primary,
+  .workspace-secondary,
+  .workspace-prompt { transition: none; }
+  .workspace-shortcut:hover { transform: none; }
+}
+
+.workspace-months {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(4px, 1.6vw, 12px);
+  height: 150px;
+  margin-top: 12px;
+}
+
+.workspace-months button {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  gap: 4px;
+  color: #aec6b9;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.workspace-months i {
+  width: 100%;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(#79c695, #285946);
+  transition: background .2s;
+}
+
+.workspace-months button[aria-pressed="true"] i,
+.workspace-months button:hover i {
+  background: linear-gradient(#d6fa9d, #4b9b72);
+}
+
+.workspace-months button[aria-pressed="true"] span {
+  color: #e6ffcc;
+}

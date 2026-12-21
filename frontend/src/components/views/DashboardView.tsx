@@ -1,6 +1,7 @@
 import React from 'react';
 import { useFinance } from '../../context/FinanceContext';
 import { GlassCard } from '../ui/GlassCard';
+import './workspace.css';
 import { BalanceSparkline } from '../charts/BalanceSparkline';
 import { MonthlySpendingDonut } from '../charts/MonthlySpendingDonut';
 import { AtmosphericEditorialCard } from '../ui/AtmosphericEditorialCard';
@@ -10,6 +11,7 @@ import {
   Plus,
   ArrowRightLeft,
   PieChart,
+  WalletCards,
   Target,
   ChevronRight,
   CheckCircle2,
@@ -27,6 +29,8 @@ export const DashboardView: React.FC = () => {
     summary,
     accounts,
     transactions,
+    bills,
+    goals,
     settings,
     setActiveTab,
     setIsAddTxModalOpen,
@@ -105,19 +109,29 @@ export const DashboardView: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-20 select-none">
-      {/* 
-        HEADER GREETING (Reference 1 & 2)
-      */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold font-editorial text-[#F5F5F0] tracking-tight">
-            Good morning, {settings.userProfile.name ? settings.userProfile.name.split(' ')[0] : 'there'}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#8E9A92] font-medium mt-0.5">
-            Your accounts and spending at a glance.
-          </p>
+      <section className="workspace-banner dashboard-banner">
+        <div className="workspace-banner-copy">
+          <h1>Your financial overview</h1>
+          <p>Review your balances, check what’s due, and see how much room you have for your next move.</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button className="workspace-primary" onClick={() => setIsAddTxModalOpen(true)}><Plus size={16} /> Add transaction</button>
+            <button className="workspace-secondary" onClick={() => setActiveTab('insights')}><TrendingUp size={16} /> Open Insights</button>
+          </div>
         </div>
-      </div>
+      </section>
+      <section aria-label="Financial shortcuts" className="grid gap-3 sm:grid-cols-3">
+        {[
+          { label: 'Spending this month', value: summary.hasMonthlyHistory ? formatCurrency(monthlySpending, settings.currency, settings.privacyMode) : 'No recorded history', tab: 'budgets', icon: PieChart },
+          { label: 'Unpaid bills', value: String(bills.filter(bill => !bill.isPaidThisPeriod).length), tab: 'bills', icon: WalletCards },
+          { label: 'Goals in progress', value: String(goals.filter(goal => goal.currentAmount < goal.targetAmount).length), tab: 'goals', icon: Target },
+        ].map(({ label, value, icon: Icon, tab }) => (
+          <button className="workspace-shortcut" key={tab} onClick={() => setActiveTab(tab)}>
+            <span className="workspace-icon"><Icon size={17} aria-hidden="true" /></span>
+            <span><span className="block text-xs text-emerald-100/65">{label}</span><strong className="text-sm text-white">{value}</strong></span>
+            <ChevronRight size={17} className="ml-auto text-emerald-200" aria-hidden="true" />
+          </button>
+        ))}
+      </section>
 
       {/* Data Error Banner */}
       {dataError && (

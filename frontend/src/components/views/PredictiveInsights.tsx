@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ArrowUp, ChartNoAxesCombined, Sparkles, WandSparkles } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinanceContext';
 import { financeApi } from '../../services/financeApi';
@@ -23,17 +24,17 @@ interface Predictions {
 }
 
 export function PredictiveInsights() {
-  const { token } = useAuth();
-  const { transactions, summary, settings, goals, bills } = useFinance();
+  const { token, isDemoMode, user } = useAuth();
+  const { transactions, summary, settings, goals, bills, accounts, isLoadingData, dataError } = useFinance();
   const [result, setResult] = useState<{ token: string; predictions?: Predictions; error?: string }>();
   const [question, setQuestion] = useState('');
   const [plannedSavings, setPlannedSavings] = useState('');
   const [askedQuestion, setAskedQuestion] = useState('');
   const predictions = result?.token === token ? result?.predictions : undefined;
   const money = (paise: number) => formatCurrency(paise / 100, settings.currency, settings.privacyMode);
+  useEffect(() => setAskedQuestion(''), [user?.id, isDemoMode]);
   useEffect(() => {
     setResult(undefined);
-    setAskedQuestion('');
     if (!token) return;
     const controller = new AbortController();
     financeApi.getInsights<Predictions>('predictions', token, controller.signal)
@@ -47,7 +48,7 @@ export function PredictiveInsights() {
   const forecast = predictions?.forecast;
   const top = summary.categoryBreakdown[0];
   const questionText = askedQuestion.toLowerCase();
-  const spend = questionText.match(/(?:₹\s*|\bspend\s+)(\d[\d,]*(?:\.\d{1,2})?)/);
+  const spend = questionText.match(/\b(?:spend|spending|buy|purchase)\b[^\d]{0,30}(\d[\d,]*(?:\.\d{1,2})?)/);
   const proposedPaise = spend ? Math.round(Number(spend[1].replaceAll(',', '')) * 100) : 0;
   const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' }).format(new Date());
   const outstandingBills = bills.filter(bill => !bill.isPaidThisPeriod && bill.dueDate.slice(0, 7) <= month);
@@ -59,7 +60,11 @@ export function PredictiveInsights() {
     ? liquidPaise + predictions.remaining_income_paise - Math.max(billPaise, predictions.remaining_expense_paise ?? 0) - plannedPaise
     : null;
   let answer = 'Ask about where your money goes, a spending scenario, a savings goal, spending changes, or cash flow.';
-  if (spend && Number.isSafeInteger(proposedPaise)) {
+  if (spend && !Number.isSafeInteger(proposedPaise)) {
+    answer = 'Enter a smaller purchase amount in rupees.';
+  } else if (spend && !accounts.length) {
+    answer = 'Add an account balance before running a purchase scenario.';
+  } else if (spend) {
     answer = `After recorded unpaid bills and that purchase, the remaining recorded liquid cash would be ${money(afterBills - proposedPaise)}. This excludes future income and other unrecorded expenses.`;
   } else if (/goal|reach/.test(questionText)) {
     const goal = goals.find(entry => questionText.includes(entry.title.toLowerCase())) ?? (goals.length === 1 ? goals[0] : undefined);
@@ -87,29 +92,82 @@ export function PredictiveInsights() {
     answer = before && after
       ? `Recorded spending changed from ${money(before.expenses * 100)} in ${before.month} to ${money(after.expenses * 100)} in ${after.month}.`
       : 'Two completed months with recorded activity are needed to compare spending.';
-  } else if (/cash flow|adjust|reduce/.test(questionText)) {
-    answer = `Recorded liquid cash after unpaid bills through month-end is ${money(afterBills)}.` +
+  } else if (/forecast|predict|next month|month.end/.test(questionText)) {
+    answer = forecast ? `Estimated spending next month is ${money(forecast.next_month_paise)}, with a historical range of ${forecast.next_month_range_paise.map(money).join(' to ')}.`
+      : (predictions?.reason ?? result?.error ?? (isDemoMode ? 'Live spending forecasts are available with a signed-in account and enough history.' : 'A spending forecast is not available yet.'));
+  } else if (/unusual|anomal/.test(questionText)) {
+    const alert = predictions?.unusual_spending[0];
+    answer = alert ? `A ${money(alert.amount_paise)} ${alert.category} transaction was flagged. The historical median for that category was ${money(alert.historical_median_paise)}.`
+      : 'There are no unusual-spending observations available right now.';
+  } else if (/cash[ -]?flow|adjust|reduce/.test(questionText)) {
+    answer = (accounts.length ? `Recorded liquid cash after unpaid bills through month-end is ${money(afterBills)}.` : 'Add your accounts and upcoming bills to see remaining liquid cash.') +
       (top ? ` Review recorded purchases in ${top.category}, your largest spending category this month.` : '');
   } else if (/money going|spending|where|spent/.test(questionText)) {
     answer = top ? `${top.category} was the largest recorded category this month at ${money(top.amount * 100)} out of ${money(summary.monthlyExpenses * 100)}.` : summary.hasMonthlyHistory ? 'No expenses have been recorded this month.' : 'There is no available spending history for this month.';
   }
 
+  const suggestions = ['Where is my money going?', 'What happens if I spend ₹5,000?', 'How has my spending changed?', 'When might I reach my savings goal?'];
+  const ask = (value: string) => {
+    const trimmed = value.trim();
+    if (trimmed) {
+      setAskedQuestion(trimmed);
+      setQuestion('');
+    }
+  };
+
   return (
-    <section aria-label="Financial predictions" className="rounded-3xl frosted-glass p-6 border border-white/10 space-y-4 text-sm">
-      <h2 className="text-lg font-semibold text-[#F5F5F0]">Forecasts and scenarios</h2>
+    <div className="grid min-w-0 gap-5 xl:grid-cols-[1.15fr_1fr]">
+      <section aria-labelledby="companion-title" className="workspace-assistant min-w-0 rounded-3xl border border-emerald-200/20 p-5 sm:p-7">
+        <div className="flex items-start gap-3">
+          <div className="workspace-icon"><WandSparkles size={20} aria-hidden="true" /></div>
+          <div>
+            <h2 id="companion-title" className="text-xl font-semibold text-white">Ask Finance Companion</h2>
+            <p className="mt-1 text-sm text-emerald-100/70">Local assistant · {isDemoMode ? 'Sample account data' : 'Your recorded activity'}</p>
+          </div>
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2" aria-label="Suggested questions">
+          {suggestions.map(prompt => <button key={prompt} type="button" onClick={() => ask(prompt)}
+            className="workspace-prompt">{prompt}</button>)}
+        </div>
+        {askedQuestion && <div className="workspace-reply mt-5 space-y-2 rounded-2xl border border-white/10 bg-black/25 p-4" aria-live="polite">
+          <p className="break-words text-sm font-medium text-emerald-100">{askedQuestion}</p>
+          <p className="flex items-start gap-2 text-sm leading-relaxed text-white/90">
+            <Sparkles size={15} className="mt-1 shrink-0 text-emerald-300" aria-hidden="true" />
+            {isLoadingData ? 'Loading financial records…' : dataError ? 'Your financial records could not be loaded. Retry from the dashboard to continue.' : answer}
+          </p>
+        </div>}
+        <form className="mt-5" onSubmit={event => { event.preventDefault(); ask(question); }}>
+          <label className="sr-only" htmlFor="companion-question">Ask Finance Companion</label>
+          <div className="workspace-composer">
+            <input id="companion-question" value={question} maxLength={240}
+              onChange={event => setQuestion(event.target.value)} placeholder="Ask about spending, cash flow, or a goal…" required />
+            <button type="submit" disabled={!question.trim()}><span className="sr-only">Send question</span><ArrowUp size={19} aria-hidden="true" /></button>
+          </div>
+        </form>
+      </section>
+      <section aria-label="Financial predictions" className="min-w-0 rounded-3xl frosted-glass p-5 sm:p-7 border border-white/10 space-y-4 text-sm">
+      <h2 className="flex items-center gap-2 text-lg font-semibold text-[#F5F5F0]"><ChartNoAxesCombined size={20} className="text-emerald-300" /> Forecasts and scenarios</h2>
       {!token ? <p>Sign in to calculate insights from your recorded activity.</p> :
         <>
           <div aria-live="polite">
             {forecast ? <>
-              <p>Estimated month-end spending <strong>{money(forecast.month_end_paise)}</strong> ({forecast.month_end_range_paise.map(money).join(' to ')})</p>
-              <p>Estimated next-month spending <strong>{money(forecast.next_month_paise)}</strong> ({forecast.next_month_range_paise.map(money).join(' to ')})</p>
-              <p className="text-[#8E9A92]">Estimates use the last three complete months of recorded activity. Ranges reflect the historical low and high.</p>
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+                {[
+                  { label: 'Month-end spending', value: forecast.month_end_paise, range: forecast.month_end_range_paise },
+                  { label: 'Next-month spending', value: forecast.next_month_paise, range: forecast.next_month_range_paise },
+                ].map(metric => <div key={metric.label} className="rounded-xl border border-emerald-100/15 bg-emerald-950/30 p-3">
+                  <div className="text-xs text-emerald-100/75">{metric.label}</div>
+                  <strong className="block break-words text-xl text-emerald-50">{money(metric.value)}</strong>
+                  <span className="text-xs text-emerald-100/70">{metric.range.map(money).join(' to ')}</span>
+                </div>)}
+              </div>
+              <p className="mt-3 text-xs text-emerald-100/65">Estimates use the last three complete months of recorded activity. Ranges reflect the historical low and high.</p>
               {Object.keys(predictions.categories).length > 0 &&
                 <details><summary>Category estimates</summary>
                   <ul>{Object.entries(predictions.categories).map(([category, estimate]) =>
                     <li key={category}>{category} · {money(estimate.month_end_paise)} this month · {money(estimate.next_month_paise)} next month</li>)}</ul>
                 </details>}
-            </> : <p>{predictions?.reason ?? (result?.token === token ? result?.error : undefined) ?? 'Loading forecasts…'}</p>}
+            </> : <p className="rounded-xl border border-white/10 bg-black/20 p-4 text-emerald-50/80">{predictions?.reason ?? (result?.token === token ? result?.error : undefined) ?? 'Loading forecasts…'}</p>}
           </div>
           {!!predictions?.unusual_spending.length && <>
             <h3 className="font-semibold">Unusual recorded spending</h3>
@@ -140,16 +198,8 @@ export function PredictiveInsights() {
           {summary.totalLiquidCash !== 0 || outstandingBills.length > 0 ? (
             <p>Recorded liquid cash after unpaid bills through month-end <strong>{money(afterBills)}</strong>{afterBills < 0 && ' · Possible shortfall'}</p>
           ) : null}
-          <form className="space-y-2" onSubmit={event => { event.preventDefault(); setAskedQuestion(question.trim()); }}>
-            <label className="block font-semibold" htmlFor="companion-question">Ask Finance Companion</label>
-            <div className="flex flex-wrap gap-2">
-              <input id="companion-question" className="min-w-0 flex-1 rounded-lg bg-black/30 px-3 py-2" value={question} maxLength={240}
-                onChange={event => setQuestion(event.target.value)} placeholder="What happens if I spend ₹5,000?" required />
-              <button className="rounded-lg bg-[#42D392] px-4 py-2 font-semibold text-black">Ask</button>
-            </div>
-            <p aria-live="polite">{askedQuestion && answer}</p>
-          </form>
         </>}
-    </section>
+      </section>
+    </div>
   );
 }

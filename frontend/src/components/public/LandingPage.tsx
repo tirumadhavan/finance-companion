@@ -9,8 +9,16 @@ interface LandingPageProps {
 
 const timeline = [22, 28, 24, 39, 32, 44, 42, 58, 50, 64, 61, 79, 72, 86, 78, 92];
 
+const walkthrough = [
+  { title: 'Track spending', heading: 'Find where your money goes.', detail: 'Review transactions by account and category. Add records manually or import a statement with CSV.', image: '/assets/aistudio/download_60dc5296.jpg' },
+  { title: 'Look ahead', heading: 'See what next month could cost.', detail: 'Compare spending estimates with your recorded history and check how upcoming bills affect the cash you have available.', image: '/assets/companion-wave.webp' },
+  { title: 'Save toward a goal', heading: 'Turn a target into a plan.', detail: 'Enter a monthly contribution to see when a goal might be within reach. Try a different amount to compare scenarios.', image: '/assets/aistudio/download__2__8b04477f.jpg' },
+];
+
 export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeStep, setActiveStep] = useState(0);
+  const step = walkthrough[activeStep];
   const privacy = useRef<HTMLDialogElement>(null);
   const signup = () => onOpenAuth('signup');
 
@@ -71,6 +79,32 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
             <article><Target /><h3>Test a savings plan</h3><p>See how different monthly contributions might change when you reach a goal.</p></article>
           </div>
         </section>
+        <section className="fc-tour fc-width" aria-labelledby="fc-tour-title">
+          <div className="fc-section-heading">
+            <h2 id="fc-tour-title">Take a closer look.</h2>
+            <p>Explore how the dashboard helps with everyday decisions.</p>
+          </div>
+          <div className="fc-tour-controls" role="group" aria-label="Explore the app">
+            {walkthrough.map((item, index) => <button type="button" key={item.title}
+              aria-pressed={activeStep === index} onClick={() => setActiveStep(index)}>{item.title}</button>)}
+          </div>
+          <article className="fc-tour-panel" key={step.title}>
+            <img src={step.image} alt="" loading="lazy" decoding="async" />
+            <div className="fc-tour-content">
+              <h3>{step.heading}</h3>
+              <p>{step.detail}</p>
+              <button className="fc-btn fc-btn-primary" onClick={onEnterDemo}>Open the demo <ArrowUpRight size={16} /></button>
+            </div>
+          </article>
+        </section>
+
+        <section className="fc-faq fc-width" aria-labelledby="fc-faq-title">
+          <div className="fc-section-heading"><h2 id="fc-faq-title">Common questions</h2></div>
+          <details><summary>Where do forecasts come from?</summary><p>Finance Companion uses recorded income and spending patterns. Forecasts show a range when there is enough history.</p></details>
+          <details><summary>Can I try it without entering my financial data?</summary><p>Yes. Demo Mode includes fictional accounts and transactions. You can explore the dashboard and ask the assistant questions about those sample records.</p></details>
+          <details><summary>Can I connect my bank?</summary><p>You can import a CSV statement today. Live bank sync is planned and requires an approved provider.</p></details>
+        </section>
+
         <section className="fc-closing fc-width">
           <div><LockKeyhole size={21} /><h2>Start with a demo.</h2><p>Explore the dashboard with fictional transactions before entering your own.</p></div>
           <button className="fc-btn fc-btn-primary" onClick={onEnterDemo}>Explore the demo <ArrowUpRight size={17} /></button>

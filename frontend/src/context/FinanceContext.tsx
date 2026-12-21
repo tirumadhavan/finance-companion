@@ -208,8 +208,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Compute dynamic financial summary
   const summary = useMemo(() => {
-    return financeApi.computeFinancialSummary(accounts, transactions, budgets, recorded?.token === token ? recorded.summary : null);
-  }, [accounts, transactions, budgets, recorded, token]);
+    return financeApi.computeFinancialSummary(accounts, transactions, budgets, isDemoMode, recorded?.token === token ? recorded.summary : null);
+  }, [accounts, transactions, budgets, isDemoMode, recorded, token]);
 
   // ==========================================
   // --- ACTIONS ---
