@@ -131,6 +131,10 @@ test('authenticated PostgreSQL routes reconcile balances and isolate each user',
   const budget = await api('/budgets', ownerToken, 'POST', { category: 'Food', limit_paise: 2000, start_date: day });
   assert.equal(budget[0], 201, JSON.stringify(budget));
   const budgets = await api('/budgets', ownerToken);
+  const { answerQuestion } = require('../services/financeChat');
+  const foodBudget = { action: 'budgets', period: 'this_month', filter: 'Food', amount: '' };
+  assert.match(await answerQuestion({ query }, user, foodBudget, { question: 'Food budget', today: day }), /₹10 left to spend/);
+  assert.match(await answerQuestion({ query }, other, foodBudget, { question: 'Food budget', today: day }), /couldn’t find a budget/);
   assert.equal(String(budgets[1].budgets[0].spent_paise), '1000');
   const goal = await api('/goals', ownerToken, 'POST', { name: 'Fixture goal', target_paise: 9000 });
   assert.equal(goal[0], 201, JSON.stringify(goal));
@@ -144,6 +148,11 @@ test('authenticated PostgreSQL routes reconcile balances and isolate each user',
   const goals = await api('/goals', ownerToken);
   assert.equal(goals[0], 200, JSON.stringify(goals));
   assert.equal(String(goals[1].goals[0].monthly_contribution_paise), '1000');
+  const trip = { ...foodBudget, filter: 'Fixture goal' };
+  assert.match(await answerQuestion({ query }, user, trip, { question: 'How much more must I save?', today: day }), /₹60 still to save/);
+  const tripResponse = await api('/insights/chat', ownerToken, 'POST', { question: 'how much more must i save for the fixture goal budget' });
+  assert.equal(tripResponse[0], 200, JSON.stringify(tripResponse));
+  assert.match(tripResponse[1].answer, /₹60 still to save/);
   assert.equal(String(goals[1].goals[0].saved_paise), '3000');
   assert.equal(String((await api('/insights/summary', ownerToken))[1].summary.monthly_expenses_paise), '1000');
   const consent = await api('/imports/mock/consents', ownerToken, 'POST', { account_ids: ['1', '2'], consent: true });

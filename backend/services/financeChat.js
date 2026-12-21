@@ -1,3 +1,5 @@
+const { listBudgetRecords } = require('./budgetRecords');
+
 const indiaDate = date => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(date);
@@ -49,7 +51,7 @@ async function answerQuestion(pool, userId, plan, { question, previous, hidden, 
   const lastDay = new Date(Date.parse(end) - 86400000).toISOString().slice(0, 10);
   const period = `${start} through ${lastDay}`;
   if (plan.action === 'help') {
-    return 'I can help with your spending, merchants, income, cash flow, unpaid bills, balances and savings goals. Try asking about a category or date range.';
+    return 'I can help with your spending, merchants, income, cash flow, unpaid bills, balances, budgets and savings goals. Try asking about a category or date range.';
   }
   if (plan.action === 'balance' || plan.action === 'purchase') {
     const { rows: [row] } = await pool.query(
@@ -76,16 +78,34 @@ async function answerQuestion(pool, userId, plan, { question, previous, hidden, 
     if (!rows.length) return 'You have no recorded unpaid bills.';
     return 'Next recorded unpaid bills:\n' + rows.map(row => `${row.name} · ${rupees(row.amount_paise)} · due ${row.due}`).join('\n');
   }
-  if (plan.action === 'goals') {
+  if (plan.action === 'budgets') {
+    if (!['this_month', 'last_month'].includes(plan.period)) {
+      return 'Budget limits are monthly. Ask for this month or last month.';
+    }
+    const budgets = await listBudgetRecords(pool, userId, start, end);
+    const matches = budgets.filter(budget => budget.category.toLowerCase().includes(plan.filter.toLowerCase()));
+    if (matches.length) {
+      return matches.slice(0, 6).map(budget => {
+        const remaining = BigInt(budget.limit_paise) - BigInt(budget.spent_paise);
+        const description = remaining < 0n ? `${rupees(-remaining)} over the limit` : `${rupees(remaining)} left to spend`;
+        return `${budget.category}: ${rupees(budget.spent_paise)} spent against a ${rupees(budget.limit_paise)} monthly limit, with ${description} (${period}).`;
+      }).join('\n') + ' Budget limits track spending. Savings goals track money set aside.';
+    }
+    if (!plan.filter) return 'You have no recorded budgets. Open Budgets to add a spending limit.';
+  }
+  if (plan.action === 'goals' || plan.action === 'budgets') {
     const { rows } = await pool.query(
       `SELECT name, target_paise, saved_paise FROM public.savings_goals WHERE user_id = $1
        AND ($2::text = '' OR strpos(lower(name), lower($2)) > 0)
        ORDER BY target_date NULLS LAST, id LIMIT 6`, [userId, plan.filter]);
-    if (!rows.length) return 'No recorded savings goal matches. Try asking for all savings goals or use the goal’s name.';
+    if (!rows.length) return plan.action === 'budgets'
+      ? `I couldn’t find a budget or savings goal matching “${plan.filter}”. Check the name in Budgets or Savings Goals.`
+      : 'No recorded savings goal matches. Try asking for all savings goals or use the goal’s name.';
     const monthly = scenarioAmount(plan, question, previous);
     return rows.map(goal => {
       const left = BigInt(goal.target_paise) - BigInt(goal.saved_paise);
-      return `${goal.name}: ${rupees(goal.saved_paise)} saved of ${rupees(goal.target_paise)}.` +
+      const remaining = left > 0n ? ` ${rupees(left)} still to save.` : ' Target reached.';
+      return `${goal.name}: ${rupees(goal.saved_paise)} saved of ${rupees(goal.target_paise)}.` + remaining +
         (monthly && left > 0n ? ` At ${rupees(monthly)} a month, about ${(left + monthly - 1n) / monthly} months.` : '');
     }).join('\n');
   }

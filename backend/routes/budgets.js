@@ -2,6 +2,8 @@ const express = require('express');
 const pool = require('../config/db');
 const { authenticateToken } = require('../middleware/auth');
 
+const { listBudgetRecords } = require('../services/budgetRecords');
+
 const router = express.Router();
 
 router.use(authenticateToken);
@@ -9,42 +11,11 @@ router.use(authenticateToken);
 // GET /api/budgets - List budgets with computed spent for current month
 router.get('/', async (req, res) => {
   try {
-    // Current month start date in YYYY-MM-01 format
-    const now = new Date();
-    const startOfMonth = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' }).format(now) + '-01';
-
-    const result = await pool.query(
-      `SELECT
-        b.id,
-        b.category,
-        b.limit_paise,
-        b.period,
-        b.start_date,
-        b.alert_threshold,
-        b.notes,
-        b.created_at,
-        COALESCE(
-          (SELECT SUM(t.amount_paise)
-           FROM public.transactions t
-           WHERE t.user_id = b.user_id
-             AND t.category = b.category
-             AND t.type = 'expense'
-             AND NOT (t.category IS NOT DISTINCT FROM 'Savings' AND COALESCE(t.description, '') LIKE 'Contribution to %')
-             AND t.transaction_date >= $2
-             AND t.transaction_date < (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date + 1),
-          0
-        ) AS spent_paise
-       FROM public.budgets b
-       WHERE b.user_id = $1
-       ORDER BY b.category ASC`,
-      [req.userId, startOfMonth]
-    );
-
-    res.json({
-      success: true,
-      count: result.rows.length,
-      budgets: result.rows
-    });
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const start = today.slice(0, 7) + '-01';
+    const end = new Date(Date.parse(today) + 86400000).toISOString().slice(0, 10);
+    const budgets = await listBudgetRecords(pool, req.userId, start, end);
+    res.json({ success: true, count: budgets.length, budgets });
   } catch (error) {
     console.error('Failed to fetch budgets:', error.message);
     res.status(500).json({ success: false, message: 'Unable to fetch budgets.' });
