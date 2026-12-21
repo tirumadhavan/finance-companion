@@ -4,7 +4,13 @@ The Insights chat runs an instruction model on the computer that hosts the local
 
 Express verifies the signed-in session before processing each question. The model receives the question and the last resolved lookup via loopback. It does not receive account balances, transaction rows, access tokens, or the database credential. It returns a bounded intent with a period, an optional subject, and an optional user-entered amount. Express validates the lookup, reads rows scoped to the signed-in user, and calculates answers using integer paise. There is no execution interface for AI-generated SQL or write operations. Conversation history lives in the open view and can be cleared. The model endpoint uses the internal secret and does not log prompts.
 
-## Run it on Windows
+## Download and set up on Windows
+
+On the homepage, choose **Download → Download Windows setup**. Save `setup-local-ai.ps1` to a local Finance Companion checkout. From PowerShell in that checkout, run `.\setup-local-ai.ps1`. Use `-InstallOnly` to download the model and dependencies without launching it. The setup script is also in `frontend/public/downloads/`.
+
+The model connects to the Express API running on the same computer. Use one `ML_INTERNAL_SECRET` for both processes. The script reads it from the environment or `.local/ml-token`. If neither exists on the first run, it creates `.local/ml-token`. Start Express with that same value in its environment, or set the value explicitly in both terminals when working with an existing setup.
+
+## Manual setup on Windows
 
 From the E: checkout, using the Python 3.12 environment in the root README:
 

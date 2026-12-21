@@ -1,0 +1,183 @@
+.fc-landing main { --motion-glow: #98e28e; }
+
+.fc-motion-band {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 10% 44%, #354e2b56, transparent 42%), #101513;
+  border-block: 1px solid var(--line);
+}
+
+.fc-motion-layout {
+  min-height: clamp(430px, 61vw, 690px);
+  display: grid;
+  grid-template-columns: minmax(235px, .7fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 26px;
+  padding-block: 45px;
+}
+
+.fc-motion-layout h2 {
+  font-size: clamp(34px, 5.2vw, 71px);
+  letter-spacing: -.058em;
+  line-height: 1;
+  font-weight: 560;
+}
+
+.fc-motion-layout p, .fc-ledger-reveal > p {
+  color: var(--muted);
+  max-width: 370px;
+  margin: 16px 0;
+  line-height: 1.62;
+}
+
+.fc-helix-stage {
+  min-height: 335px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  overflow: hidden;
+  mask-image: linear-gradient(0deg, transparent, black 9%, black 91%, transparent);
+}
+
+.fc-motion-type {
+  width: max-content;
+  display: grid;
+  justify-self: center;
+  color: #84e292;
+  font-size: clamp(46px, 8vw, 118px);
+  opacity: .78;
+  font-weight: 560;
+  letter-spacing: -.083em;
+  line-height: .83;
+}
+
+.fc-helix {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  perspective: 750px;
+  filter: drop-shadow(0 12px 35px #1af3b438);
+}
+
+.fc-helix i {
+  display: block;
+  width: clamp(140px, 24vw, 310px);
+  height: clamp(103px, 11vw, 150px);
+  margin-block: -17px;
+  border: 1px solid #e2ffecb0;
+  border-radius: 50%;
+  transform: rotate(-30deg) skewX(-20deg);
+  background: linear-gradient(25deg, #ffffff0a 12%, #b6f9e03d 47%, #d5fee3b0 88%);
+  box-shadow: inset 14px -10px 25px #93ffcb3e, inset -10px 6px 18px #e2fff652;
+}
+
+.fc-helix i:nth-child(2) { transform: rotate(30deg) skewX(20deg); }
+.fc-helix b { position: absolute; top: 14%; left: 38%; width: 31px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 30% 23%, #d5ffc9, #34915d 48%, #062a23 81%); box-shadow: 0 0 28px #79ffce62; }
+.fc-helix b:last-child { top: 79%; left: 64%; width: 25px; }
+
+.fc-ledger-reveal {
+  min-height: min(80vh, 695px);
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  padding-block: 60px;
+}
+
+.fc-ledger-word {
+  position: absolute;
+  top: 27%;
+  left: 50%;
+  translate: -50% 0;
+  z-index: -1;
+  width: max-content;
+  white-space: nowrap;
+  font-size: clamp(64px, 14vw, 184px);
+  letter-spacing: -.09em;
+  color: #bad9c061;
+}
+
+.fc-ledger-card {
+  width: min(100%, 390px);
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid #a7f8ad8e;
+  border-radius: 14px;
+  background: radial-gradient(at 80% 90%, #2d5232, #111a16 68%);
+  box-shadow: 0 0 67px #98e2872e, inset 0 1px #ddffdb35;
+  transform: perspective(900px) rotateX(7deg) rotateY(-7deg) rotateZ(-4deg);
+}
+
+.fc-ledger-reveal h2 { margin: 27px 0 0; font-size: clamp(25px, 4vw, 43px); letter-spacing: -.05em; font-weight: 580; }
+.fc-ledger-reveal > p { margin: 7px auto 0; }
+
+.fc-install {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  background: #0c1511;
+}
+
+.fc-install::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 68% -14% auto;
+  height: 450px;
+  border-radius: 50%;
+  box-shadow: 0 -3px 38px #91fea473, 0 -10px 150px #63fa9840;
+  background: #090e0b;
+}
+
+.fc-install-layout {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr minmax(250px, .76fr);
+  gap: clamp(22px, 7vw, 100px);
+}
+
+.fc-install-icon {
+  color: var(--lime);
+  margin-bottom: 15px;
+}
+
+.fc-install-layout p { color: var(--muted); line-height: 1.6; margin-block: 12px 17px; }
+.fc-install-spec { display: flex; align-items: center; gap: 7px; margin-top: 13px; color: #b2c4b4; font-size: 12px; }
+.fc-install-card { border: 1px solid var(--line); border-radius: 16px; padding: 24px; background: #17231be8; }
+.fc-install-card h3 { display: flex; align-items: center; gap: 7px; font-weight: 610; }
+.fc-install-card svg { color: var(--lime); flex-shrink: 0; }
+.fc-install-card ol { list-style: decimal; margin: 14px 0 16px 19px; color: #dbe8dc; font-size: 14px; line-height: 1.6; }
+.fc-install-card li + li { margin-top: 7px; }
+.fc-install-card code { display: block; overflow-wrap: anywhere; border: 1px solid var(--line); background: #0e1712; color: #e0f6d6; border-radius: 8px; padding: 9px 11px; font-size: 12px; }
+.fc-install-card p { display: flex; gap: 7px; margin: 12px 0 0; font-size: 12px; }
+
+@supports (animation-timeline: view()) {
+  .fc-motion-type { animation: fc-type-travel linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+  .fc-helix { animation: fc-helix-turn linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+  .fc-ledger-word { animation: fc-ledger-travel linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+  .fc-ledger-card { animation: fc-ledger-tilt linear both; animation-timeline: view(); animation-range: entry 0% cover 58%; }
+  .fc-install::before { animation: fc-horizon-rise linear both; animation-timeline: view(); animation-range: entry 5% cover 65%; }
+}
+@keyframes fc-type-travel { from { transform: translate(7%, 12%); } to { transform: translate(-7%, -11%); } }
+@keyframes fc-helix-turn { from { transform: rotateY(-28deg) rotateZ(-13deg) translateY(11%); } to { transform: rotateY(25deg) rotateZ(12deg) translateY(-9%); } }
+@keyframes fc-ledger-travel { from { transform: translateX(46%); opacity: .3; } to { transform: translateX(-45%); opacity: .8; } }
+@keyframes fc-ledger-tilt { from { transform: perspective(900px) translateY(35%) rotateY(-31deg) rotateZ(-8deg); opacity: .45; } to { transform: perspective(900px) rotateY(0deg); opacity: 1; } }
+@keyframes fc-horizon-rise { from { transform: translateY(33%); } to { transform: translateY(0); } }
+
+@media (max-width: 700px) {
+  .fc-motion-layout, .fc-install-layout { grid-template-columns: 1fr; }
+  .fc-motion-layout { padding-block: 44px 15px; }
+  .fc-helix-stage { min-height: 280px; }
+  .fc-ledger-reveal { min-height: 490px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-motion-type, .fc-helix, .fc-ledger-word, .fc-ledger-card, .fc-install::before { animation: none; }
+}
