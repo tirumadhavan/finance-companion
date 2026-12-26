@@ -288,6 +288,16 @@ const MainRouter: React.FC = () => {
     setCurrentPath(path);
   };
 
+  // Hosted sign-in lands on the homepage callback. Open the sample dashboard once
+  // the Google session becomes available, while allowing navigation back home.
+  const hostedSignedIn = isHostedDemo && Boolean(user) && !isLoading && !isPasswordRecovery;
+  useEffect(() => {
+    if (hostedSignedIn && window.location.pathname === '/') {
+      window.history.replaceState({}, '', '/dashboard');
+      setCurrentPath('/dashboard');
+    }
+  }, [hostedSignedIn]);
+
   // Automatically route authenticated users to /dashboard (e.g. returning from Google OAuth or restored session)
   useEffect(() => {
     if (!isHostedDemo && user && !isPasswordRecovery) {
@@ -351,11 +361,19 @@ const MainRouter: React.FC = () => {
 
   if (isHostedDemo && currentPath === '/dashboard') {
     return (
-      <HostedDemoAuth>
-        <FinanceProvider>
-          <DashboardApp onNavigateHome={() => navigateTo('/')} />
-        </FinanceProvider>
-      </HostedDemoAuth>
+      <>
+        {hostedSignedIn && (
+          <div role="status" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-b border-emerald-300/20 bg-[#14271e] px-4 py-2 text-center text-sm text-[#e5f5eb]">
+            <span>Signed in with Google. This dashboard shows sample data.</span>
+            <button type="button" className="underline underline-offset-4" onClick={() => void signOut()}>Sign out</button>
+          </div>
+        )}
+        <HostedDemoAuth>
+          <FinanceProvider>
+            <DashboardApp onNavigateHome={() => navigateTo('/')} />
+          </FinanceProvider>
+        </HostedDemoAuth>
+      </>
     );
   }
 
