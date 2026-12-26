@@ -7,7 +7,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { User, Session } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
+import { supabase, isHostedDemo, isSupabaseConfigured } from '../services/supabaseClient';
 
 interface AuthContextType {
   user: User | null;
@@ -116,10 +116,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       })
       .finally(() => {
         if (isMounted) {
-          // If returning from OAuth without a session yet, let onAuthStateChange finish the SIGNED_IN event
-          if (!hasOAuthParams) {
-            setIsLoading(false);
-          }
+          setIsLoading(false);
         }
       });
 
@@ -358,9 +355,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          // Direct to dashboard upon completion. The MainRouter also auto-redirects
-          // authenticated sessions from root to dashboard.
-          redirectTo: `${window.location.origin}/dashboard`,
+          redirectTo: new URL(isHostedDemo ? '/' : '/dashboard', window.location.origin).href,
           queryParams: {
             prompt: 'select_account',
           },
@@ -426,3 +421,19 @@ export const useAuth = (): AuthContextType => {
   }
   return context;
 };
+export function HostedDemoAuth({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  return (
+    <AuthContext.Provider value={{
+      ...auth,
+      user: null,
+      session: null,
+      token: null,
+      isAuthenticated: false,
+      isDemoMode: true,
+      isConfigured: false,
+    }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { WalkthroughDialog, WalkthroughWelcome, useWalkthroughHelp } from './components/ui/WalkthroughHelp';
 import { BrandLogo } from './components/ui/BrandLogo';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider, HostedDemoAuth, useAuth } from './context/AuthContext';
 import { FinanceProvider, useFinance } from './context/FinanceContext';
 import { LandingPage } from './components/public/LandingPage';
 import { AuthModal } from './components/auth/AuthModal';
@@ -244,8 +244,10 @@ const DashboardApp: React.FC<{ onNavigateHome: () => void }> = ({ onNavigateHome
   );
 };
 
+const isHostedDemo = import.meta.env.VITE_PUBLIC_DEMO === 'true';
+
 const MainRouter: React.FC = () => {
-  const { user, isDemoMode, isLoading, enterDemoMode, isPasswordRecovery, authError } = useAuth();
+  const { user, isDemoMode, isLoading, enterDemoMode, isPasswordRecovery, authError, isConfigured, signInWithGoogle, signOut } = useAuth();
 
   // Track route ('/' | '/dashboard' | '/auth')
   const [currentPath, setCurrentPath] = useState<string>(() => {
@@ -288,7 +290,7 @@ const MainRouter: React.FC = () => {
 
   // Automatically route authenticated users to /dashboard (e.g. returning from Google OAuth or restored session)
   useEffect(() => {
-    if (user && !isPasswordRecovery) {
+    if (!isHostedDemo && user && !isPasswordRecovery) {
       if (currentPath === '/' || currentPath === '/auth') {
         navigateTo('/dashboard');
         setAuthModalOpen(false);
@@ -347,6 +349,16 @@ const MainRouter: React.FC = () => {
     );
   }
 
+  if (isHostedDemo && currentPath === '/dashboard') {
+    return (
+      <HostedDemoAuth>
+        <FinanceProvider>
+          <DashboardApp onNavigateHome={() => navigateTo('/')} />
+        </FinanceProvider>
+      </HostedDemoAuth>
+    );
+  }
+
   // Routing conditions:
   // 1. If on /dashboard and authorized -> show dashboard
   if (currentPath === '/dashboard' && isAuthorized) {
@@ -363,6 +375,12 @@ const MainRouter: React.FC = () => {
       <LandingPage
         onOpenAuth={handleOpenAuth}
         onEnterDemo={handleEnterDemo}
+        hostedAuth={isHostedDemo && isConfigured ? {
+          signedIn: Boolean(user),
+          signIn: signInWithGoogle,
+          signOut,
+          error: authError,
+        } : undefined}
       />
 
       {import.meta.env.VITE_PUBLIC_DEMO !== 'true' && <AuthModal

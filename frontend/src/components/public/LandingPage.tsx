@@ -11,6 +11,12 @@ import { LocalAiDownload, MotionDashboard, MotionInterlude } from './LandingMoti
 interface LandingPageProps {
   onOpenAuth: (mode: 'signin' | 'signup') => void;
   onEnterDemo: () => void;
+  hostedAuth?: {
+    signedIn: boolean;
+    signIn: () => Promise<{ error?: string }>;
+    signOut: () => Promise<void>;
+    error: string | null;
+  };
 }
 
 const timeline = [24, 28, 22, 39, 32, 44, 42, 58, 50, 64, 61, 79, 72, 86, 78, 92];
@@ -28,7 +34,14 @@ const examples = [
 
 const rupees = (value: number) => '₹' + value.toLocaleString('en-IN');
 
-export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
+export function LandingPage({ onOpenAuth, onEnterDemo, hostedAuth }: LandingPageProps) {
+  const [startingSignIn, setStartingSignIn] = useState(false);
+  const startSignIn = async () => {
+    if (!hostedAuth) return;
+    setStartingSignIn(true);
+    const result = await hostedAuth.signIn();
+    if (result.error) setStartingSignIn(false);
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [example, setExample] = useState(1);
@@ -83,7 +96,16 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
         </nav>
         <div className="fc-nav-actions">
           {import.meta.env.VITE_PUBLIC_DEMO === 'true' ? (
-            <button className="fc-btn fc-btn-primary" onClick={onEnterDemo}>Open demo</button>
+            <>
+              {hostedAuth && (hostedAuth.signedIn ? (
+                <button className="fc-signin" onClick={hostedAuth.signOut}>Sign out</button>
+              ) : (
+                <button className="fc-signin" disabled={startingSignIn} onClick={startSignIn} aria-label="Sign in with Google">
+                  {startingSignIn ? 'Opening Google…' : 'Sign in'}
+                </button>
+              ))}
+              <button className="fc-btn fc-btn-primary" onClick={onEnterDemo}>Open demo</button>
+            </>
           ) : <>
             <button className="fc-signin" onClick={() => onOpenAuth('signin')}>Sign in</button>
             <button className="fc-btn fc-btn-primary fc-nav-start" onClick={signup}>Get started <ArrowRight size={15} /></button>
@@ -95,6 +117,8 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
       </header>
 
       <main>
+        {hostedAuth?.error && <p role="alert" className="fc-width py-3">{hostedAuth.error}</p>}
+        {hostedAuth?.signedIn && <p role="status" className="fc-width py-3">Signed in with Google. The hosted dashboard uses fictional data.</p>}
         <section className="fc-stage" ref={stage} aria-labelledby="fc-hero-title">
           <div className="fc-stage-art" aria-hidden="true" />
           <div className="fc-width fc-stage-main">
