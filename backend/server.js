@@ -18,12 +18,13 @@ const importsRouter = require('./routes/imports');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// CORS configuration for local frontend development
+// Permit the configured browser origin alongside local development.
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:5173',
   'http://127.0.0.1:3000',
-  'http://127.0.0.1:5173'
+  'http://127.0.0.1:5173',
+  ...(process.env.FRONTEND_ORIGIN ? [process.env.FRONTEND_ORIGIN] : [])
 ];
 
 app.use(cors({
@@ -52,8 +53,8 @@ app.get('/', (req, res) => {
 // Public health endpoint
 app.get('/api/health', async (req, res) => {
   try {
-    const result = await pool.query(
-      'SELECT NOW() AS database_time, current_database() AS database_name'
+    await pool.query(
+      'SELECT 1'
     );
 
     res.json({
@@ -61,8 +62,6 @@ app.get('/api/health', async (req, res) => {
       service: 'Finance Companion Backend',
       port: PORT,
       database: 'connected',
-      databaseTime: result.rows[0].database_time,
-      databaseName: result.rows[0].database_name,
     });
   } catch (error) {
     console.error('Database health check failed:', error.message);
@@ -101,7 +100,7 @@ app.use((err, req, res, next) => {
   });
 });
 
-if (require.main === module) app.listen(PORT, '127.0.0.1', () => {
+if (require.main === module) app.listen(PORT, process.env.HOST || '127.0.0.1', () => {
   console.log(`Finance Companion backend running on http://localhost:${PORT}`);
 });
 

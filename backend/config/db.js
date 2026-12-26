@@ -8,7 +8,11 @@ if (!process.env.DATABASE_URL) {
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_TLS === 'disable' ? false : { rejectUnauthorized: true }
+  ssl: process.env.DATABASE_TLS === 'disable' ? false : {
+    rejectUnauthorized: true,
+    ca: process.env.DATABASE_CA || undefined,
+  },
+  connectionTimeoutMillis: 10000
 });
 
 pool.on("error", (err) => {
